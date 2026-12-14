@@ -339,6 +339,14 @@
     });
     return {steps:steps,done:done,total:steps.length,pct:Math.round(done/steps.length*100),next:next};
   }
+  function activationCta(key){
+    return {passport:"Create passport",mandate:"Activate mandate",policy:"Test policy",checkin:"Check in",receipt:"Download receipt"}[key]||"Continue";
+  }
+  function tractionHeadline(events){
+    var f=funnel2(events||[]);
+    return {showKpis:f.checkins>0,checkins:f.checkins,activeDays:f.activeDays,
+      note:f.checkins>0?"Repeat use on this device.":"No repeat use yet — check in to a program to start the signal."};
+  }
   function activationStatus(state){
     var ap=activationPath(state||{});
     if(!ap.next)return {done:ap.done,total:ap.total,next:null,headline:"Activation complete",detail:"Repeat check-ins are the traction signal now."};
@@ -418,7 +426,7 @@
     return null;
   }
   function tractionEmpty(events){var f=funnel2(events||[]);return f.passports===0&&f.grants===0&&f.checkins===0;}
-  var api = { reuseMandate:reuseMandate, tractionEmpty:tractionEmpty, activityNext:activityNext, activationStatus:activationStatus, funnelRows:funnelRows, metricConfidence:metricConfidence, mandateReadiness:mandateReadiness, ACTION_LABELS:ACTION_LABELS, permissionSummary:permissionSummary, policyBreakdown:policyBreakdown, outcomeCardText:outcomeCardText, activationPath:activationPath, funnelBar:funnelBar, todaySummary:todaySummary, cloneProgram:cloneProgram, verifyReceipt:verifyReceipt, outcomeSummary:outcomeSummary, embedSnippet:embedSnippet, SCOPES:SCOPES, normalizeEmail:normalizeEmail, validEmail:validEmail, makeMandate:makeMandate, mandateStatus:mandateStatus, policyCheckMandate:policyCheckMandate, disclosureFor:disclosureFor, programSlug:programSlug, organizerMetrics:organizerMetrics, policyCheck:policyCheck, permissionReceipt:permissionReceipt, makeTractionReceipt:makeTractionReceipt, sanitizeReceipt:sanitizeReceipt, aggregateReceipts:aggregateReceipts, shareUrls:shareUrls, validClaimRef:validClaimRef, tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
+  var api = { reuseMandate:reuseMandate, tractionEmpty:tractionEmpty, activityNext:activityNext, activationStatus:activationStatus, activationCta:activationCta, tractionHeadline:tractionHeadline, funnelRows:funnelRows, metricConfidence:metricConfidence, mandateReadiness:mandateReadiness, ACTION_LABELS:ACTION_LABELS, permissionSummary:permissionSummary, policyBreakdown:policyBreakdown, outcomeCardText:outcomeCardText, activationPath:activationPath, funnelBar:funnelBar, todaySummary:todaySummary, cloneProgram:cloneProgram, verifyReceipt:verifyReceipt, outcomeSummary:outcomeSummary, embedSnippet:embedSnippet, SCOPES:SCOPES, normalizeEmail:normalizeEmail, validEmail:validEmail, makeMandate:makeMandate, mandateStatus:mandateStatus, policyCheckMandate:policyCheckMandate, disclosureFor:disclosureFor, programSlug:programSlug, organizerMetrics:organizerMetrics, policyCheck:policyCheck, permissionReceipt:permissionReceipt, makeTractionReceipt:makeTractionReceipt, sanitizeReceipt:sanitizeReceipt, aggregateReceipts:aggregateReceipts, shareUrls:shareUrls, validClaimRef:validClaimRef, tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PassportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);
