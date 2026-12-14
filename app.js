@@ -230,6 +230,13 @@ function downloadEventCard(name, link) {
   x.font = "500 25px system-ui"; x.fillText(lang === "en" ? "No reward promised. Local mode until Terminal 3 activation." : "Tanpa janji reward. Mode lokal sampai aktivasi Terminal 3.", 64, 545);
   c.toBlob(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "agent-passport-event.png"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 500); });
 }
+document.querySelectorAll("[data-shareto]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var d = eventData(); if (!d) return;
+    var urls = L.shareUrls(L.shareText("event", lang, d.link, d.name), d.link);
+    window.open(urls[b.getAttribute("data-shareto")], "_blank", "noopener");
+  });
+});
 $("proofBtn").addEventListener("click", function () { copyText(L.proofSummary(state.events), "Bukti pemakaian"); });
 $("launchKitBtn").addEventListener("click", function () { var d = eventData(); if (d) download("agent-passport-launch-kit.md", L.launchKit(d.name, d.link, lang), "text/markdown"); });
 function render() {
