@@ -1,0 +1,51 @@
+# Agent Passport
+
+Delegated, privacy-preserving permission for AI agents — built for Indonesian
+free-mint / airdrop communities, designed on the Terminal 3 Developer Platform.
+
+**Problem.** Community members are asked to hand agents and campaigns their
+email, wallet history and identity documents just to check a task or a claim.
+That is backwards: the agent should prove it is allowed to act, without the
+person exposing private data.
+
+**What it does**
+1. **Passport** — create a reusable agent passport on your device. Optional
+   display name and public wallet only. Seed phrases, private keys, passwords
+   and ID documents are never asked for, and seed-like input is rejected.
+2. **Scoped grant** — allow an agent specific actions only (eligibility check,
+   task verification, claim reminders, selected profile fields), with an
+   expiry date and one-tap revocation.
+3. **Disclosure preview** — see exactly what a campaign receives, and what is
+   never shared, before anything happens.
+4. **Reuse / check-in** — the same passport checks in to campaigns; repeat use
+   is the traction signal, not one-off signups.
+5. **Traction dashboard** — visits → passports → grants → check-ins funnel with
+   CSV export, so adoption claims are auditable.
+6. **Share kit** — ready-to-post X and Telegram copy (tagging @terminal3io),
+   with an explicit no-reward-promise disclaimer.
+
+**Honesty / status**
+- Current build runs in **local mode**: passport IDs are labelled
+  `passport:local:…` and are *not* claimed to be `did:t3n` identities.
+- Terminal 3 activation: claim a developer API key (self-serve, docs:
+  `developers/adk/get-started/prerequisites/request-test-tokens`), store it only
+  as server env `T3N_API_KEY`, then enable `server/t3-adapter.mjs`
+  (`resolveTrustAnchor` + `T3nClient.authenticate()` returns the tenant DID).
+  Sensitive logic then moves into a Rust/WASM TEE contract with delegated,
+  host-scoped agent permission and `{{profile.field}}` PII placeholders.
+- No airdrop or reward is promised. This is a permission and privacy tool.
+
+**Run**
+```bash
+python3 -m http.server 8791 --directory public
+node test/logic.test.js   # 6/6
+```
+
+**Traction plan (grant criteria: traction 80%, visibility 20%)**
+See `../JUDGING.md` and `TRACTION.md`. Targets are reported as actuals, even
+if lower; test identities are never counted as users.
+
+**Live:** https://vexorhq.github.io/agent-passport/  
+**Repo:** https://github.com/VexorHQ/agent-passport
+
+Built by Vexor for the Terminal 3 Build+Scale Agent Micro Grant.
