@@ -172,3 +172,34 @@ footer{text-align:center;color:#a9bab2;font-size:12.5px;padding:16px 12px 28px}
 /* v2.6.1 dark slate backdrop, no cream */
 body{background:#1f2925}
 .intro,.panel{box-shadow:0 10px 28px rgba(0,0,0,.28)}
+
+/* v2.7 delegation flow, permission summary, explainable policy — muted, sharp, one accent */
+.flow{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:22px 0 0;padding:0;border:1px solid var(--line)}
+.flow li{padding:12px 12px 11px;border-left:1px solid var(--line);position:relative}
+.flow li:first-child{border-left:0}
+.flow li:not(:last-child):after{content:"\2192";position:absolute;right:-7px;top:12px;color:var(--accent);font-weight:800;background:var(--surface);padding:0 1px;z-index:1}
+.flow b{display:block;font-size:13px;color:var(--accent-dark)}
+.flow span{display:block;font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:3px}
+.template-outcome{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 12px;color:var(--ink)}
+.perm-summary{margin-top:16px;border:1px solid var(--line-strong);border-top:4px solid var(--accent);background:var(--surface-2);padding:16px}
+.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin:0}
+.perm-grid dt{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.perm-grid dd{margin:4px 0 0;font-size:14px;line-height:1.5;font-weight:600}
+.perm-warn{margin:14px 0 0;color:#5d5326;background:var(--warn-soft);border-left:3px solid #b3a05a;padding:10px 12px;font-size:13.5px;line-height:1.5}
+.checks{list-style:none;margin:12px 0 0;padding:0;border:1px solid var(--line)}
+.checks li{display:flex;gap:10px;align-items:baseline;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.45;color:var(--muted)}
+.checks li:last-child{border-bottom:0}
+.checks li span{flex:none;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;background:var(--accent);color:#fff}
+.checks li.fail span{background:var(--danger)}
+.checks li b{color:var(--ink)}
+.panel h2{font-size:22px}
+.activity li{position:relative;padding-left:16px}
+.activity li:before{content:"";position:absolute;left:0;top:16px;width:7px;height:7px;background:var(--accent)}
+@media(max-width:760px){
+  .flow{grid-template-columns:1fr}
+  .flow li{border-left:0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline}
+  .flow li:first-child{border-top:0}
+  .flow li:not(:last-child):after{content:"\2193";right:12px;top:auto;bottom:-9px}
+  .flow span{margin-top:0}
+  .perm-grid{grid-template-columns:1fr}
+}

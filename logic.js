@@ -83,11 +83,48 @@
   }
   function refCode(id){ var h=passportId(id||""); return "AP-"+h.slice(-6).toUpperCase(); }
   function parseRef(search){ var m=String(search||"").match(/[?&]ref=(AP-[A-Z0-9]{6})/i); return m?m[1].toUpperCase():""; }
+  var ACTION_LABELS={"eligibility-check":"Check program eligibility","task-verify":"Verify completed tasks","claim-reminder":"Send claim and deadline reminders","profile-share":"Share only selected profile fields","transfer-assets":"Transfer assets"};
   var TEMPLATES={
-    checker:{agent:"Claim Checker",actions:["eligibility-check","task-verify"]},
-    reminder:{agent:"Claim Reminder",actions:["claim-reminder"]},
-    full:{agent:"Community Agent",actions:["eligibility-check","task-verify","claim-reminder","profile-share"]}
+    checker:{agent:"Program Checker",actions:["eligibility-check","task-verify"],outcome:"Checks eligibility and verifies tasks. Cannot share profile fields, send reminders, or move assets."},
+    reminder:{agent:"Deadline Reminder",actions:["claim-reminder"],outcome:"Sends deadline reminders only. Cannot check in, verify tasks, share profile fields, or move assets."},
+    full:{agent:"Community Agent",actions:["eligibility-check","task-verify","claim-reminder","profile-share"],outcome:"Broadest mandate here: checks, verifies, reminds, and shares only the fields you selected. Still cannot move assets."}
   };
+  function permissionSummary(input,now){
+    input=input||{}; var actions=(input.actions||[]).filter(function(a){return ACTION_LABELS[a]&&a!=="transfer-assets";});
+    var days=[7,30,90].indexOf(input.days)>=0?input.days:30;
+    var warnings=[];
+    if(!actions.length)warnings.push("No action selected — this mandate would authorize nothing.");
+    if(actions.indexOf("profile-share")>=0)warnings.push("Profile sharing is on: programs may see the fields selected on your passport.");
+    if(actions.length>=4)warnings.push("Broad mandate: all four actions are granted. Narrow it if the agent needs less.");
+    if(days>=90)warnings.push("Long mandate: 90 days. Shorter is safer; you can renew.");
+    return {who:String(input.who||"You").slice(0,40),agent:String(input.agent||"Agent").slice(0,40)||"Agent",
+      allowed:actions.map(function(a){return ACTION_LABELS[a];}),actions:actions,days:days,
+      expiresAt:new Date((now==null?Date.now():now)+days*86400000).toISOString().slice(0,10),
+      never:["Transfer assets","Read email","Use seed phrase, private key, password, or government ID"],warnings:warnings};
+  }
+  function policyBreakdown(grant,action,now){
+    now=now==null?Date.now():now;
+    var checks=[
+      {label:"Mandate exists",pass:!!grant,detail:grant?"Agent: "+grant.agent:"No mandate has been activated."},
+      {label:"Not revoked",pass:!!grant&&!grant.revoked,detail:grant&&grant.revoked?"Revoked by the passport holder.":"Revocation would stop this immediately."},
+      {label:"Not expired",pass:!!grant&&now<grant.expiresAt,detail:grant?"Expires "+new Date(grant.expiresAt).toISOString().slice(0,10)+".":"—"},
+      {label:"Action inside scope",pass:!!grant&&grant.actions.indexOf(action)>=0,detail:(ACTION_LABELS[action]||action)+(grant&&grant.actions.indexOf(action)>=0?" is granted.":" is not granted.")},
+      {label:"Never grantable here",pass:action!=="transfer-assets",detail:action==="transfer-assets"?"Asset transfers are outside this system by design.":"This action is not an asset transfer."}
+    ];
+    var r=policyCheck(grant,action,now);
+    return {allowed:r.allowed,reason:r.reason,action:action,actionLabel:ACTION_LABELS[action]||action,checks:checks,
+      note:"Simulation of the local mandate rules. Browser-side checks are not enforceable authorization; Terminal 3 activation moves enforcement server-side."};
+  }
+  function outcomeCardText(state,url){
+    state=state||{}; var f=funnel2(state.events||[]); var oc=outcomeSummary(state.events||[]);
+    var lines=["Agent Passport — delegated authorization, proven by repeat use.",
+      f.passports+" passport · "+f.grants+" mandates · "+f.checkins+" check-ins · "+f.campaigns+" programs · "+f.activeDays+" active days"];
+    if(oc.total)lines.push("Participant outcomes: "+oc.smoothPct+"% smooth, "+oc.frictionPct+"% friction, "+oc.blockedPct+"% blocked (aggregate only).");
+    lines.push("Scoped, expiring, revocable mandates. No private data handed over. No reward promised.");
+    lines.push("Self-reported local evidence until Terminal 3 activation.");
+    if(url)lines.push(String(url));
+    return lines.join("\n");
+  }
   function nextStep(state){
     if(!state||!state.passport) return 1;
     if(!grantActive(state.grant)) return 2;
@@ -331,7 +368,7 @@
       +'<br><small>Anonymous aggregate · self-reported local evidence · '+new Date(now==null?Date.now():now).toISOString().slice(0,10)+' · no reward promised</small>'
       +(u?'<br><a href="'+u+'">Open Agent Passport</a>':"")+'</div>';
   }
-  var api = { activationPath:activationPath, todaySummary:todaySummary, cloneProgram:cloneProgram, verifyReceipt:verifyReceipt, outcomeSummary:outcomeSummary, embedSnippet:embedSnippet, SCOPES:SCOPES, normalizeEmail:normalizeEmail, validEmail:validEmail, makeMandate:makeMandate, mandateStatus:mandateStatus, policyCheckMandate:policyCheckMandate, disclosureFor:disclosureFor, programSlug:programSlug, organizerMetrics:organizerMetrics, policyCheck:policyCheck, permissionReceipt:permissionReceipt, makeTractionReceipt:makeTractionReceipt, sanitizeReceipt:sanitizeReceipt, aggregateReceipts:aggregateReceipts, shareUrls:shareUrls, validClaimRef:validClaimRef, tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
+  var api = { ACTION_LABELS:ACTION_LABELS, permissionSummary:permissionSummary, policyBreakdown:policyBreakdown, outcomeCardText:outcomeCardText, activationPath:activationPath, todaySummary:todaySummary, cloneProgram:cloneProgram, verifyReceipt:verifyReceipt, outcomeSummary:outcomeSummary, embedSnippet:embedSnippet, SCOPES:SCOPES, normalizeEmail:normalizeEmail, validEmail:validEmail, makeMandate:makeMandate, mandateStatus:mandateStatus, policyCheckMandate:policyCheckMandate, disclosureFor:disclosureFor, programSlug:programSlug, organizerMetrics:organizerMetrics, policyCheck:policyCheck, permissionReceipt:permissionReceipt, makeTractionReceipt:makeTractionReceipt, sanitizeReceipt:sanitizeReceipt, aggregateReceipts:aggregateReceipts, shareUrls:shareUrls, validClaimRef:validClaimRef, tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PassportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);
