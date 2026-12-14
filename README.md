@@ -38,6 +38,16 @@ model confuses possession of data with permission to act.
   calendar reminder, and disclosure preview.
 - Policy simulator that fails closed for revoked, expired, or out-of-scope
   actions.
+- Guided activation path (passport → mandate → policy test → check-in →
+  anonymous receipt) with persisted progress and a Today view: active
+  mandates, soonest expiry, and the next eligible program (24-hour duplicate
+  check-ins stay blocked).
+- Organizer program templates: clone a configured program (channel, duration,
+  scopes) without changing the original; one-tap participant outcome capture
+  (smooth / friction / blocked) reported only in aggregate.
+- Public receipt verifier for shared permission/traction receipts (structural,
+  local, never upgrades a local receipt into an official did:t3n) and a
+  copyable embeddable aggregate traction panel with counts only.
 - Program check-in with 24-hour duplicate protection, streaks, referral and
   source attribution, and claim receipts labelled user-submitted/unverified.
 - Organizer mode: source-tagged program links, launch kit, share cards,

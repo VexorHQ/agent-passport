@@ -196,3 +196,40 @@ md.revokedAt=3000;assert(L.mandateStatus(md,4000)==="revoked"&&!L.policyCheckMan
 assert(L.programSlug("Member Program!")==="member-program","program slug");
 assert(L.organizerMetrics([{name:"P"}],[],[]).terminal3Verified.checkins===0,"verified split honest");
 console.log("PRD v2 tests passed");
+
+// v2.6 JarvisAI-ranked: activation, today, templates, verifier, embed, outcomes
+(function(){
+  var now=Date.now();
+  var grant=L.makeGrant({agent:"A",actions:["task-verify"],days:30},now);
+  var state={passport:{id:"passport:local:0123456789abcdef"},grant:grant,policyTestedAt:now,events:[{type:"checkin",at:now,detail:"Member Program"}],
+    mandates:[L.makeMandate({agent:"A",scopes:["task_verify"],days:7},now),Object.assign(L.makeMandate({agent:"B",scopes:["task_verify"],days:7},now),{revokedAt:now})],
+    programs:[{name:"Member Program",slug:"member-program",purpose:"Onboarding",channel:"telegram",days:30,scopes:["task-verify"]},{name:"Research Panel",slug:"research-panel"}]};
+  var ap=L.activationPath(state);
+  assert.deepStrictEqual([ap.done,ap.next.key],[4,"receipt"],"activation path progress");
+  var td=L.todaySummary(state,now);
+  assert.strictEqual(td.activeMandates,1,"today active mandates");
+  assert.strictEqual(td.nextProgram.name,"Research Panel","today skips 24h duplicate program");
+  assert.strictEqual(td.canCheckin,true,"today can checkin");
+  var clone=L.cloneProgram(state.programs,"member-program",now);
+  assert.strictEqual(clone.name,"Member Program copy","clone name");
+  assert.deepStrictEqual(clone.scopes,["task-verify"],"clone keeps template scopes");
+  assert.strictEqual(state.programs.length,2,"clone does not mutate original list");
+  var pr=L.permissionReceipt(state.passport,grant,state.events,now);
+  var v=L.verifyReceipt(pr,now);
+  assert(v.valid&&v.kind==="permission"&&v.status==="active","verify permission receipt");
+  assert.strictEqual(L.verifyReceipt(Object.assign({},pr,{status:"revoked"}),now).status,"revoked","verify revoked receipt");
+  assert.strictEqual(L.verifyReceipt({type:"agent-passport-permission-receipt",passportId:"did:t3n:fake"}).valid,false,"fake DID receipt rejected");
+  var tr=L.makeTractionReceipt(state,now);
+  assert(L.verifyReceipt(tr,now).valid,"verify traction receipt");
+  assert.strictEqual(L.verifyReceipt({type:"nope"}).valid,false,"unknown receipt rejected");
+  var oc=L.outcomeSummary([{type:"outcome",detail:"smooth:A"},{type:"outcome",detail:"smooth:B"},{type:"outcome",detail:"blocked:A"},{type:"checkin",detail:"A"}]);
+  assert.deepStrictEqual([oc.total,oc.smoothPct,oc.blockedPct],[3,67,33],"outcome aggregate");
+  var emb=L.embedSnippet({passports:3,grants:2,checkins:5,campaigns:2},"https://example.com/",now);
+  assert(emb.includes("3 passports")&&emb.includes("self-reported")&&!emb.includes("passport:local"),"embed aggregate honest, no identity");
+  assert.strictEqual(L.organizerMetrics(state.programs,state.events,[],state.mandates).activeMandates,1,"organizer active mandates real");
+  var s=L.sanitizeImport({passport:null,policyTestedAt:123,receiptDownloadedAt:456,events:[{type:"outcome",at:1,detail:"smooth:A"}],programs:state.programs});
+  assert.strictEqual(s.policyTestedAt,123,"sanitize policy progress");
+  assert.strictEqual(s.events.length,1,"sanitize outcome event");
+  assert.strictEqual(s.programs[0].channel,"telegram","sanitize program template channel");
+  console.log("v2.6 tests passed");
+})();
