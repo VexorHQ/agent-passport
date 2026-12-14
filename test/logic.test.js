@@ -253,3 +253,11 @@ console.log("PRD v2 tests passed");
   assert(card.includes("check-ins")&&card.includes("No reward promised")&&!card.includes("passport:local"),"outcome card aggregate, no identity");
   console.log("v2.7 tests passed");
 })();
+
+// v2.8 visual audit: activity next-step routing
+(function(){
+  assert.deepStrictEqual(L.activityNext("passport"),{view:"mandate",label:"Grant a mandate"});
+  assert.strictEqual(L.activityNext("checkin").view,"activity");
+  assert.strictEqual(L.activityNext("unknown").label,"Continue");
+  console.log("v2.8 tests passed");
+})();

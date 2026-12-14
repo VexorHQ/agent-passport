@@ -5,7 +5,7 @@
 html{scroll-behavior:smooth}
 :root{
   --bg:#1f2925;--surface:#fff;--surface-2:#f5f7f5;
-  --ink:#17211d;--muted:#52615b;--line:#d3dad5;--line-strong:#b9c4bc;
+  --ink:#17211d;--muted:#42534c;--line:#d3dad5;--line-strong:#b9c4bc;
   --accent:#315c52;--accent-dark:#24473f;--accent-soft:#e7efec;
   --danger:#a3271b;--danger-soft:#fbf0ee;--warn-soft:#f6f3e7;
   --radius:4px;
@@ -122,7 +122,7 @@ legend{font-weight:700;font-size:13px;padding:0 6px;color:var(--muted)}
 .model-grid article:first-child{border-left:0}
 .model-grid b{font-size:14px;color:var(--accent-dark)}
 .model-grid p{color:var(--muted);line-height:1.55;font-size:13.5px;margin:7px 0 0}
-footer{text-align:center;color:#a9bab2;font-size:12.5px;padding:16px 12px 28px}
+footer{text-align:center;color:#c2d0c8;font-size:12.5px;padding:16px 12px 28px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
 @media(max-width:960px){
@@ -202,4 +202,20 @@ body{background:#1f2925}
   .flow li:not(:last-child):after{content:"\2193";right:12px;top:auto;bottom:-9px}
   .flow span{margin-top:0}
   .perm-grid{grid-template-columns:1fr}
+}
+
+/* v2.8 visual audit: compact workspace after sign-in, clearer nav/activity */
+body.authed .intro-main{padding:18px 24px 16px}
+body.authed h1{font-size:27px;max-width:none;margin:7px 0 0}
+body.authed .lead,body.authed .flow,body.authed .honest,body.authed .hero-cta{display:none}
+body.authed .status-panel{padding:16px 20px 12px}
+.topnav button.active{box-shadow:inset 0 -3px 0 var(--accent);background:var(--accent-soft)}
+.today-h{border-top:0;padding-top:0;margin-top:14px}
+.act-next{margin-left:8px;font-size:13px;white-space:nowrap}
+.activity li{line-height:1.5}
+@media(max-width:760px){
+  body.authed .intro-main{padding:14px 16px 10px}
+  body.authed h1{font-size:23px}
+  body.authed .status-panel{padding:12px 16px 8px}
+  .act-next{display:inline-block;margin:4px 0 0}
 }
