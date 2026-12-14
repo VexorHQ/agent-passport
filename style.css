@@ -97,3 +97,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:12px}
 .work .panel:nth-of-type(2){animation-delay:.05s}
 .btn:active{transform:translateY(1px)}
 @media(prefers-reduced-motion:reduce){.cover,.work .panel,.steps{animation:none}}
+.model-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.model-grid article{border:1px solid var(--line);border-radius:14px;padding:15px;background:#fcfcfb}
+.model-grid b{font-size:14px}.model-grid p{color:var(--muted);line-height:1.55;font-size:13.5px;margin:7px 0 0}
+@media(max-width:560px){.model-grid{grid-template-columns:1fr}}
