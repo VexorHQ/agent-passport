@@ -56,6 +56,7 @@ model confuses possession of data with permission to act.
 - Activate mandate above the fold (header + sticky mobile action), compact
   no-traction empty state instead of an all-zero dashboard, labeled readiness
   progress, and equal template chips with a clear selected state.
+- Short primary activation CTA (full step kept as heading/aria-label), readiness strip at the top of the mandate form, two-column allowed actions, and no oversized zero traction KPIs before the first check-in.
 - One primary Activate action (no duplicate CTAs), compact one-line
   device summary instead of repeated zero KPIs, two-column template chips
   on mobile, and Reuse last mandate to restore scope/expiry for review.

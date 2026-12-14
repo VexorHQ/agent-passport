@@ -325,3 +325,10 @@ console.log("PRD v2 tests passed");
   assert.strictEqual(L.reuseMandate({}),null);
   console.log("v3.4 tests passed");
 })();
+
+// v3.5 visual audit helpers
+assert.strictEqual(L.activationCta("mandate"),"Activate mandate");
+assert.strictEqual(L.activationCta("receipt"),"Download receipt");
+assert.strictEqual(L.tractionHeadline([{type:"passport",at:Date.now()}]).showKpis,false,"zero check-ins hide KPI theatre");
+assert.strictEqual(L.tractionHeadline([{type:"checkin",at:Date.now(),detail:"P"}]).showKpis,true);
+console.log("v3.5 visual audit helpers ok");

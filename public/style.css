@@ -345,3 +345,20 @@ fieldset>.check:first-of-type{clear:both}
 }
 .stats-line b,.stats-line span{display:inline;text-transform:none;letter-spacing:0}
 .stats-line span{font-weight:400}
+
+/* v3.5 visual audit: short primary CTA, no zero KPI theatre, readiness up top */
+.activation .btn.primary{width:100%;justify-content:center;min-height:48px}
+.hidden-readiness{display:none}
+.readiness.compact{border:1px solid var(--line);background:var(--surface-2);padding:12px 14px;margin:14px 0 4px}
+.traction-note{margin:0 0 14px;padding:11px 12px;border-left:3px solid var(--accent);background:var(--accent-soft);font-size:13.5px;font-weight:650;color:var(--accent-dark)}
+.actions-field{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}
+.actions-field .check{margin:8px 0}
+@media(max-width:760px){
+  .actions-field{grid-template-columns:1fr}
+  .actions-field .check{margin:6px 0}
+  .chips{grid-template-columns:repeat(3,1fr);gap:6px}
+  .chips .chip:last-child{grid-column:auto}
+  .chip{font-size:11.5px;padding:8px 3px;min-height:46px}
+  .readiness.compact{padding:10px 12px}
+}
+.actions-field legend{grid-column:1/-1;float:none;margin:0 0 2px -6px}
