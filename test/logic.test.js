@@ -286,3 +286,14 @@ console.log("PRD v2 tests passed");
   assert.strictEqual(rows[3].conversionPct,null,"no fake conversion from a zero previous stage");
   console.log("v3.0 tests passed");
 })();
+
+// v3.1 visual audit: honest metrics for early samples
+(function(){
+  var now=Date.now();
+  var mc=L.metricConfidence([{type:"passport",at:now},{type:"checkin",at:now,detail:"P"}]);
+  assert.strictEqual(mc.early,true); assert.ok(!mc.completion.includes("%"),"no 100% claim on n=1");
+  assert.ok(mc.label.includes("Early sample"));
+  var many=[]; for(var i=0;i<6;i++)many.push({type:"passport",at:now});
+  assert.strictEqual(L.metricConfidence(many).early,false);
+  console.log("v3.1 tests passed");
+})();

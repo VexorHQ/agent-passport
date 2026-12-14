@@ -268,3 +268,18 @@ body.authed .benefits{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px}
   body.authed .apath li{align-items:flex-start}
   body.authed .nextstrip{max-width:760px}
 }
+
+/* v3.1 visual audit: revoke safety, honest metrics, compact mobile status */
+.revoke-row{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line-strong)}
+.revoke-row span{font-size:13px;color:var(--muted);line-height:1.45}
+.revoke-row .btn{flex:none}
+.kpi-grid b{font-size:17px;overflow-wrap:anywhere}
+@media(max-width:760px){
+  body.authed .nextstrip{display:none}
+  body.authed .benefits{display:none}
+  body.authed .activation{margin-top:0}
+  body.authed .stats{margin-top:10px}
+  .revoke-row{align-items:flex-start}
+}
+
+.mandate-actions{position:static}

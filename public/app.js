@@ -90,8 +90,12 @@ $("grantBtn").addEventListener("click", function () {
   state.grant = L.makeGrant({ agent: $("agentName").value, actions: actions, days: Number($("expiryDays").value) });
   state.mandates=state.mandates||[]; var map={"eligibility-check":"eligibility_check","task-verify":"task_verify","claim-reminder":"deadline_reminder","profile-share":"basic_profile_share"}; state.mandates.push(L.makeMandate({agent:state.grant.agent,program:$("campaign")?$("campaign").value:"",scopes:actions.map(function(a){return map[a];}),disclosure:[$("shareName").checked?"display_name":null,$("shareRegion").checked?"region":null].filter(Boolean),days:Number($("expiryDays").value)})); save(); ev("grant", state.grant.agent);
 });
+var revokeArmedAt=0;
 $("revokeBtn").addEventListener("click", function () {
-  if (state.grant && !state.grant.revoked) { state.grant.revoked = true; (state.mandates||[]).forEach(function(m){if(!m.revokedAt)m.revokedAt=Date.now();}); save(); ev("revoke", state.grant.agent); }
+  if (!state.grant || state.grant.revoked) { $("grantOut").innerHTML="<p class='warn'>No active mandate to revoke.</p>"; return; }
+  if (Date.now()-revokeArmedAt>5000) { revokeArmedAt=Date.now(); this.textContent="Tap again to revoke all mandates"; $("grantOut").innerHTML="<p class='warn'>Revoking ends every active mandate immediately. Tap the revoke button again within 5 seconds to confirm.</p>"; return; }
+  revokeArmedAt=0; this.textContent="Revoke all mandates";
+  state.grant.revoked = true; (state.mandates||[]).forEach(function(m){if(!m.revokedAt)m.revokedAt=Date.now();}); save(); ev("revoke", state.grant.agent);
 });
 
 $("checkinBtn").addEventListener("click", function () {
@@ -407,18 +411,19 @@ function render() {
   var td=L.todaySummary(state);
   $("todayOut").innerHTML="<div class='card'><span class='tag'>TODAY</span><p>"+td.activeMandates+" active mandate"+(td.activeMandates===1?"":"s")+" of "+td.totalMandates+(td.soonestExpiry?" · soonest expiry: <b>"+esc(td.soonestExpiry.agent)+"</b> in "+td.soonestExpiry.days+" days":"")+"</p><p class='sub'>"+(td.canCheckin?(td.nextProgram?"Next eligible program: <b>"+esc(td.nextProgram.name)+"</b>.":"Mandate is active — check in below; programs checked in within 24 hours stay blocked against spam."):"No active check-in mandate yet. Activate one in the Mandate view before an agent acts.")+"</p>"+(td.nextProgram&&td.canCheckin?"<div class='row'><button type='button' class='btn primary slim' data-act='use-program' data-slug='"+esc(L.programSlug(td.nextProgram.name))+"'>Check in to "+esc(td.nextProgram.name)+"</button></div>":"")+"</div>";
   var funnelScale = Math.max(5, f.visits, f.passports, f.grants, f.checkins, f.revokes);
+  var mc=L.metricConfidence(state.events);
   var rv=L.referralView(state.events), srcs=Object.keys(L.sourceCounts(state.events)).map(function(k){return k+" "+L.sourceCounts(state.events)[k];}).join(", ")||"direct";
   $("funnel").innerHTML =
     "<div class='kpi-grid'>"+
-    "<div><b>"+f.completionPct+"%</b><span>Completion</span></div>"+
-    "<div><b>"+f.returnPct+"%</b><span>Return</span></div>"+
-    "<div><b>"+f.activeDays+"</b><span>Active days</span></div>"+
+    "<div><b>"+esc(mc.completion)+"</b><span>"+(mc.early?"Check-ins":"Completion")+"</span></div>"+
+    "<div><b>"+esc(mc.returnRate)+"</b><span>"+(mc.early?"Active days":"Return")+"</span></div>"+
+    "<div><b>"+(mc.early?f.grants:f.activeDays)+"</b><span>"+(mc.early?"Mandates":"Active days")+"</span></div>"+
     "<div><b>"+f.campaigns+"</b><span>Programs</span></div></div>"+
     "<p class='status-label funnel-title'>Funnel · this device</p>"+
     L.funnelRows(state.events).map(function(r){
-      return "<div class='frow'><span>"+esc(r.label)+"</span><div class='bar' role='img' aria-label='"+esc(r.label)+" "+r.value+"'><i style='width:"+L.funnelBar(r.value,funnelScale)+"%'></i></div><b>"+r.value+"</b><small>"+r.conversionPct+"%</small></div>";
+      return "<div class='frow'><span>"+esc(r.label)+"</span><div class='bar' role='img' aria-label='"+esc(r.label)+" "+r.value+"'><i style='width:"+L.funnelBar(r.value,funnelScale)+"%'></i></div><b>"+r.value+"</b><small>"+(mc.early||r.conversionPct==null?"—":r.conversionPct+"%")+"</small></div>";
     }).join("")+
-    "<p class='sub funnel-scale'>Bars scaled to "+funnelScale+" (minimum 5). Percentages compare each stage with the previous one.</p>"+
+    "<p class='sub funnel-scale'>"+esc(mc.label)+". Bars scaled to "+funnelScale+" (minimum 5). "+(mc.early?"Rates appear after 5 passports.":"Percentages compare each stage with the previous one.")+"</p>"+
     "<details class='evidence-more'><summary>Referral and source detail</summary><p class='sub'>"+rv.referralVisits+" invite visits → "+rv.passports+" passport · "+rv.checkins+" check-ins. Sources: "+esc(srcs)+". "+esc(rv.note)+"</p></details>";
 
   if (state.passport) {

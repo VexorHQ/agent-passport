@@ -45,6 +45,8 @@ model confuses possession of data with permission to act.
 - Staged Activity workspace (Today → check-in → claim → organizer → history),
   sequential activation states (done / next / recorded / locked), and a
   minimum-scale traction funnel so one early user never renders as full.
+- Honest early-sample metrics (counts, not 100% rates, below 5 passports),
+  two-step revoke-all confirmation separated from Activate.
 - Unified activation status (one headline, one primary action, explicit
   local-mode label) and a decision-style traction dashboard: KPI row,
   sentence-case funnel with stage conversion, detail folded away.
