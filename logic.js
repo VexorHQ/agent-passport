@@ -124,7 +124,13 @@
       minutesToCheckin:(first.visit!=null&&first.checkin!=null)?Math.max(0,Math.round((first.checkin-first.visit)/60000)):null};
   }
   function parseDemo(search){ return /[?&]demo=1(&|$)/.test(String(search||"")); }
-  var api = { expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
+  function parseParam(search,key,max){ var m=String(search||"").match(new RegExp("[?&]"+key+"=([^&#]+)")); if(!m) return ""; try{return decodeURIComponent(m[1].replace(/\+/g," ")).replace(/[<>"']/g,"").trim().slice(0,max||60);}catch(e){return "";} }
+  function parseCampaign(search){ return parseParam(search,"c",60); }
+  function parseSrc(search){ var v=parseParam(search,"src",24).toLowerCase().replace(/[^a-z0-9-]/g,""); return v; }
+  function eventLink(origin,path,campaign,ref,src){ var q=[]; if(campaign)q.push("c="+encodeURIComponent(String(campaign).slice(0,60))); if(ref)q.push("ref="+encodeURIComponent(ref)); if(src)q.push("src="+encodeURIComponent(src)); return origin+path+(q.length?"?"+q.join("&"):""); }
+  function sourceCounts(events){ var out={}; (events||[]).forEach(function(e){ if(e.type!=="visit")return; var d=String(e.detail||"direct"); var k=d.indexOf("src:")===0?d.slice(4):(d.indexOf("ref:")===0?"referral":d); out[k]=(out[k]||0)+1; }); return out; }
+  function proofSummary(events){ var f=funnel2(events); return "Agent Passport — bukti pemakaian lokal (bukan DID resmi Terminal 3): "+f.passports+" passport, "+f.grants+" izin agent, "+f.checkins+" check-in, "+f.campaigns+" campaign, "+f.activeDays+" hari aktif. DID unik resmi dihitung dari kredit Terminal 3 setelah aktivasi. Tidak ada janji reward."; }
+  var api = { expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PassportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);
