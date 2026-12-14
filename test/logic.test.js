@@ -34,7 +34,7 @@ t("funnel counts + percentages", () => {
 });
 t("import sanitize rejects bad wallet, caps events", () => {
   assert.strictEqual(L.sanitizeImport({ passport: { id: "x", wallet: "a b c d e f g h i j k l" } }), null);
-  const s = L.sanitizeImport({ passport: { id: "passport:local:1", wallet: "0x12345678" }, events: [{ type: "visit" }, { nope: 1 }] });
+  const s = L.sanitizeImport({ passport: { id: "passport:local:0123456789abcdef", wallet: "0x12345678" }, events: [{ type: "visit" }, { nope: 1 }] });
   assert.strictEqual(s.events.length, 1);
 });
 t("referral code + parse", () => {
@@ -95,5 +95,24 @@ t("source counts + proof summary honest", () => {
   const ev=[{type:"visit",detail:"src:tg"},{type:"visit",detail:"ref:AP-ABC123"},{type:"passport"},{type:"checkin",detail:"A",at:0}];
   assert.deepStrictEqual(L.sourceCounts(ev), {tg:1, referral:1});
   assert.ok(L.proofSummary(ev).includes("bukan DID resmi"));
+});
+t("private-key wallet + fake DID import rejected", () => {
+  assert.strictEqual(L.isPublicWallet("0x" + "a".repeat(64)), false);
+  assert.strictEqual(L.isPublicWallet("b".repeat(64)), false);
+  assert.strictEqual(L.sanitizeImport({ passport: { id: "did:t3n:fake", wallet: "" } }), null);
+});
+t("grant scope + bilingual share text honest", () => {
+  const g = L.makeGrant({ agent: "A", actions: ["claim-reminder"], days: 7 });
+  assert.strictEqual(L.grantAllows(g, "claim-reminder"), true);
+  assert.strictEqual(L.grantAllows(g, "task-verify"), false);
+  assert.ok(L.shareText("x", "en", "https://x.io").includes("@terminal3io"));
+  assert.ok(L.shareText("event", "id", "https://x.io", "Mint Sabtu").includes("Mint Sabtu"));
+  assert.ok(L.shareText("tg", "en", "https://x.io").includes("No airdrop or reward is promised"));
+});
+t("checkin streak consecutive days", () => {
+  const day = 86400000, now = Date.UTC(2026, 11, 15, 12);
+  const ev = [{type:"checkin",at:now},{type:"checkin",at:now-day},{type:"checkin",at:now-2*day},{type:"checkin",at:now-4*day}];
+  assert.strictEqual(L.checkinStreak(ev, now), 3);
+  assert.strictEqual(L.checkinStreak([], now), 0);
 });
 console.log(n + "/" + n + " tests passed");

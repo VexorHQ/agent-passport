@@ -34,6 +34,15 @@ person exposing private data.
    (prefilled sample, no passport auto-created, never counted as a user).
 9. **Share kit** — ready-to-post X and Telegram copy (tagging @terminal3io),
    with an explicit no-reward-promise disclaimer.
+10. **Public event page + bilingual share cards (v1.4.0)** — event deep links
+    open with an event banner and prefilled campaign; organizers pick a
+    distribution channel for source attribution, share via the device share
+    sheet, and download a bilingual event PNG card. Open Graph/Twitter meta
+    and a PWA manifest make links present as an app, not a bare page.
+    Check-in now enforces grant scope (eligibility/task-verify), demo visits
+    never enter the traction funnel, private-key-shaped wallet input and
+    imported fake `did:t3n` IDs are rejected, and check-in streaks reward
+    repeat use.
 
 **Honesty / status**
 - Current build runs in **local mode**: passport IDs are labelled
@@ -49,7 +58,7 @@ person exposing private data.
 **Run**
 ```bash
 python3 -m http.server 8791 --directory public
-node test/logic.test.js   # 13/13
+node test/logic.test.js   # 18/18
 ```
 
 **Traction plan (grant criteria: traction 80%, visibility 20%)**
