@@ -133,4 +133,23 @@ t("launch kit bilingual honest", () => {
   assert.ok(kit.includes("Mint Sabtu") && kit.includes("Tanpa janji reward") && kit.includes("https://x.io/?c=Mint"));
   assert.ok(L.launchKit("Mint","https://x.io","en").includes("Organizer checklist"));
 });
+t("claim receipt valid + sanitize + funnel", () => {
+  assert.strictEqual(L.validClaimRef("https://example.com/tx/abc"), "https://example.com/tx/abc");
+  assert.strictEqual(L.validClaimRef("tx:abc12345"), "tx:abc12345");
+  assert.strictEqual(L.validClaimRef("seed phrase here"), "");
+  assert.strictEqual(L.validClaimRef("http://insecure.example/x"), "");
+  const s = L.sanitizeImport({ passport:null, events:[{type:"claim",at:1}], claimRefs:[{ref:"https://example.com/a",campaign:"Mint"},{ref:"bad ref"}] });
+  assert.strictEqual(s.claimRefs.length, 1);
+  assert.strictEqual(L.funnel(s.events).claims, 1);
+  assert.ok(L.tractionCsv(s.events).includes("claim_receipts"));
+});
+t("disclosure respects profile-share scope + wallet email rejected", () => {
+  const p={displayName:"H",wallet:"0x12345678",shareName:true,shareWallet:true,shareRegion:true};
+  const g=L.makeGrant({agent:"A",actions:["task-verify"],days:7});
+  assert.deepStrictEqual(L.disclosure(p,g).shared, ["passport id"]);
+  const g2=L.makeGrant({agent:"A",actions:["profile-share"],days:7});
+  assert.ok(L.disclosure(p,g2).shared.includes("public wallet"));
+  assert.strictEqual(L.isPublicWallet("user@example.com"), false);
+  assert.strictEqual(L.duplicateCheckin([{type:"checkin",at:9999999999999,detail:"A"}],"A",1000), false);
+});
 console.log(n + "/" + n + " tests passed");

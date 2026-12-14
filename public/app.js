@@ -13,7 +13,7 @@ function load() {
     var raw = JSON.parse(localStorage.getItem(KEY) || "null");
     if (raw) { var s = L.sanitizeImport(raw); if (s) return s; }
   } catch (e) {}
-  return { passport: null, grant: null, events: [] };
+  return { passport: null, grant: null, events: [], claimRefs: [] };
 }
 var saveFailed = false;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; } catch (e) { saveFailed = true; } }
@@ -134,7 +134,7 @@ document.addEventListener("click", function (e) {
 function downloadCard() {
   var c = document.createElement("canvas"); c.width = 1080; c.height = 620;
   var x = c.getContext("2d");
-  var g = x.createLinearGradient(0, 0, 1080, 620); g.addColorStop(0, "#1d4ed8"); g.addColorStop(1, "#0d9488");
+  var g = x.createLinearGradient(0, 0, 1080, 620); g.addColorStop(0, "#111827"); g.addColorStop(1, "#3a241c");
   x.fillStyle = g; x.fillRect(0, 0, 1080, 620);
   x.fillStyle = "rgba(255,255,255,.14)"; x.beginPath(); x.arc(950, 60, 260, 0, 7); x.fill();
   x.fillStyle = "#fff"; x.font = "800 54px system-ui"; x.fillText("Agent Passport", 64, 110);
@@ -168,7 +168,7 @@ $("exportCsv").addEventListener("click", function () {
 $("wipeBtn").addEventListener("click", function () {
   if (!confirm("Hapus passport, izin, dan aktivitas dari perangkat ini?")) return;
   localStorage.removeItem(KEY);
-  state = { passport: null, grant: null, events: [] };
+  state = { passport: null, grant: null, events: [], claimRefs: [] };
   formFilled = false;
   ["displayName", "wallet", "campaign"].forEach(function (id) { $(id).value = ""; });
   $("consent").checked = false;
@@ -181,6 +181,15 @@ function download(name, text, type) {
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
 }
 
+$("claimRefBtn").addEventListener("click", function () {
+  if (!state.passport) { $("claimRefOut").innerHTML = "<p class='warn'>Buat passport dulu.</p>"; showStep(1); return; }
+  var ref = L.validClaimRef($("claimRef").value);
+  if (!ref) { $("claimRefOut").innerHTML = "<p class='warn'>Referensi tidak valid. Tempel link https publik atau tx ref tanpa spasi.</p>"; return; }
+  state.claimRefs = state.claimRefs || [];
+  if (state.claimRefs.some(function(r){return r.ref===ref;})) { $("claimRefOut").innerHTML = "<p class='warn'>Bukti klaim ini sudah tersimpan.</p>"; return; }
+  state.claimRefs.push({ ref: ref, campaign: $("campaign").value.trim().slice(0,60), at: Date.now() });
+  save(); ev("claim", $("campaign").value.trim().slice(0,60));
+});
 function eventData() {
   var name = $("eventName").value.trim().slice(0, 60) || $("campaign").value.trim().slice(0, 60);
   if (!name) { $("eventOut").textContent = "Isi nama acara dulu."; return null; }
@@ -194,7 +203,7 @@ $("eventCardBtn").addEventListener("click", function () { var d = eventData(); i
 function downloadEventCard(name, link) {
   var c = document.createElement("canvas"); c.width = 1080; c.height = 620;
   var x = c.getContext("2d");
-  var g = x.createLinearGradient(0, 0, 1080, 620); g.addColorStop(0, "#1d4ed8"); g.addColorStop(1, "#0d9488");
+  var g = x.createLinearGradient(0, 0, 1080, 620); g.addColorStop(0, "#111827"); g.addColorStop(1, "#3a241c");
   x.fillStyle = g; x.fillRect(0, 0, 1080, 620);
   x.fillStyle = "rgba(255,255,255,.14)"; x.beginPath(); x.arc(950, 60, 260, 0, 7); x.fill();
   x.fillStyle = "#fff"; x.font = "800 52px system-ui"; x.fillText("Agent Passport", 64, 105);
@@ -253,7 +262,7 @@ function render() {
     $("consent").checked = true; }
   } else $("passportOut").innerHTML = "";
 
-  var d = L.disclosure(state.passport);
+  var d = L.disclosure(state.passport, state.grant);
   $("disclosure").innerHTML = "<h3>Yang campaign lihat</h3><p>" + d.shared.map(esc).join(" · ") + "</p><h3>Tidak pernah dibagikan</h3><p>" + d.never.map(esc).join(" · ") + "</p>";
 
   if (state.grant) {
@@ -266,6 +275,8 @@ function render() {
   } else $("grantOut").innerHTML = "";
 
   var acts = state.events.slice(-12).reverse();
+  var refs = (state.claimRefs || []).slice(-5).reverse();
+  $("claimRefOut").innerHTML = refs.length ? refs.map(function(r){ return "<p class='ok'>Bukti klaim tersimpan (kiriman pengguna, belum terverifikasi): <b>"+esc(r.ref)+"</b>"+(r.campaign?" · "+esc(r.campaign):"")+"</p>"; }).join("") : "";
   $("activity").innerHTML = acts.length ? acts.map(function (e) {
     return "<li><b>" + esc(e.type) + "</b> " + esc(e.detail || "") + " <span>" + new Date(e.at).toLocaleString("id-ID") + "</span></li>";
   }).join("") : "<li class='sub'>Belum ada aktivitas.</li>";

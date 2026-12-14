@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Passport — izin agent tanpa membuka data pribadi</title>
 <meta name="description" content="Buat passport agent: beri izin terbatas ke AI agent untuk cek tugas dan pengingat klaim, tanpa membagikan email atau data pribadi. Powered by Terminal 3 design.">
-<link rel="stylesheet" href="style.css?v=1.4.0">
+<link rel="stylesheet" href="style.css?v=1.6.0">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d9488">
@@ -19,12 +19,13 @@
 <header class="top">
   <a class="brand" href="#"><img src="logo.svg" alt="" width="34" height="34"><span>Agent<strong>Passport</strong><small>DELEGATED · PRIVATE · REVOCABLE</small></span></a>
   <div class="top-actions">
-    <span class="badge" id="t3Status">v1.5.0 · T3: belum terhubung</span>
+    <span class="badge" id="t3Status">v1.6.0 · T3: belum terhubung</span>
     <button class="btn ghost slim" id="langBtn" type="button">EN</button>
   </div>
 </header>
 
-<main>
+<main class="shell">
+  <aside class="cover">
   <section class="hero">
     <p class="kicker" data-i="kicker">Untuk komunitas free mint &amp; airdrop</p>
     <h1 data-i="h1">Agent boleh bertindak. Data pribadimu tetap tertutup.</h1>
@@ -34,6 +35,7 @@
       <a class="btn secondary" href="#cara" data-i="cta2">Cara kerja</a>
     </div>
     <p class="honest" data-i="honest">Tidak ada janji airdrop atau reward. Passport ini alat izin &amp; privasi, bukan jaminan eligibility.</p>
+    <div class="cover-card" aria-hidden="true"><span class="cover-stamp">T3</span><p class="cover-kind">AGENT PASSPORT</p><p class="cover-name">Delegated permission</p><p class="cover-id">passport:local:••••••••</p><p class="cover-foot">Scoped · Expiring · Revocable</p></div>
     <div class="benefits"><span>1 passport, banyak campaign</span><span>Izin bisa dicabut</span><span>Tanpa email</span></div>
     <p class="refbanner hidden" id="eventBanner" aria-live="polite"></p>
     <p class="refbanner hidden" id="refBanner" aria-live="polite"></p>
@@ -42,6 +44,8 @@
     <div class="stats" id="stats" aria-label="Statistik lokal"></div>
   </section>
 
+  </aside>
+  <div class="work">
   <nav class="steps" aria-label="Langkah">
     <button type="button" class="step active" data-step="1"><span>1</span><b data-i="s1">Passport</b></button>
     <button type="button" class="step" data-step="2"><span>2</span><b data-i="s2">Izin agent</b></button>
@@ -101,6 +105,11 @@
     <label><span data-i="campaign">Nama campaign / tugas</span><input id="campaign" maxlength="60" placeholder="mis. Free mint minggu ini"></label>
     <button class="btn primary wide" id="checkinBtn" type="button" data-i="checkin">Check-in dengan passport</button>
     <div id="checkinOut" class="out" aria-live="polite"></div>
+    <h3>Bukti klaim (opsional)</h3>
+    <p class="sub">Sudah klaim di Terminal 3 / campaign? Tempel link publik atau referensi transaksi. Ditandai <b>kiriman pengguna, belum terverifikasi</b> sampai aktivasi Terminal 3 — jangan tempel seed/private key.</p>
+    <label><span>Link / referensi klaim publik</span><input id="claimRef" maxlength="200" placeholder="https://… atau tx ref"></label>
+    <button class="btn secondary slim" id="claimRefBtn" type="button">Simpan bukti klaim</button>
+    <div id="claimRefOut" class="out" aria-live="polite"></div>
     <h3>Mode organizer</h3>
     <p class="sub">Buat link acara: peserta membuka link, campaign terisi otomatis, passport mereka sendiri yang dipakai. Rekap unik resmi tetap dari Terminal 3.</p>
     <label><span>Nama acara / campaign</span><input id="eventName" maxlength="60" placeholder="mis. Sesi free mint Sabtu"></label>
@@ -135,6 +144,7 @@
     <div class="funnel" id="funnel"></div>
     <button class="btn secondary slim" id="exportCsv" type="button">Export CSV funnel</button>
   </section>
+  </div>
 </main>
 
 <nav class="tabbar" aria-label="Navigasi">
@@ -143,8 +153,8 @@
   <button type="button" data-step="3">Check-in</button>
   <a href="#cara" data-i="howB">Cara</a>
 </nav>
-<footer>v1.5.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · data tersimpan di perangkatmu</footer>
-<script src="logic.js?v=1.4.0"></script>
-<script src="app.js?v=1.4.0"></script>
+<footer>v1.6.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · data tersimpan di perangkatmu</footer>
+<script src="logic.js?v=1.6.0"></script>
+<script src="app.js?v=1.6.0"></script>
 </body>
 </html>

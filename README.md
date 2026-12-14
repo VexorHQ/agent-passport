@@ -50,6 +50,12 @@ person exposing private data.
     conversion rates, metric definitions, local-only scope), and the
     dashboard shows a referral conversion view with its cross-device caveat.
 
+12. **Muted passport identity + claim receipts (v1.6.0)** — redesigned as a
+    paper passport booklet (cream, ink, one vermilion stamp accent; no
+    gradients/glass), distinct from other builds. Users can save a public
+    claim link/tx reference as a clearly-labelled unverified receipt;
+    disclosure now respects the profile-share grant scope.
+
 **Honesty / status**
 - Current build runs in **local mode**: passport IDs are labelled
   `passport:local:…` and are *not* claimed to be `did:t3n` identities.
@@ -64,7 +70,7 @@ person exposing private data.
 **Run**
 ```bash
 python3 -m http.server 8791 --directory public
-node test/logic.test.js   # 21/21
+node test/logic.test.js   # 23/23
 ```
 
 **Traction plan (grant criteria: traction 80%, visibility 20%)**

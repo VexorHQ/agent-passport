@@ -14,7 +14,7 @@
     if (/^(seed|mnemonic|private)/i.test(w)) return false;
     if (/^(0x)?[0-9a-fA-F]{64}$/.test(w)) return false; // private-key-shaped, never a public address
     if (w.split(/\s+/).length >= 12) return false; // looks like a seed phrase
-    return w.length >= 8 && w.length <= 80 && !/\s/.test(w);
+    return w.length >= 8 && w.length <= 80 && !/[\s@]/.test(w) && w.indexOf("://")<0;
   }
   function makeGrant(input, now) {
     now = now == null ? Date.now() : now;
@@ -34,22 +34,24 @@
     if (!grant || grant.revoked) return false;
     return (now == null ? Date.now() : now) < grant.expiresAt && grant.actions.length > 0;
   }
-  function disclosure(passport) {
+  function disclosure(passport, grant) {
     if (!passport) return { shared: [], never: ["email", "seed phrase", "private key", "password", "KTP/ID"] };
     var shared = ["passport id"];
+    if (grant && !grantAllows(grant, "profile-share")) return { shared: shared, never: ["email", "seed phrase", "private key", "password", "KTP/ID", "profile fields (profile-share not granted)"] };
     if (passport.shareName && passport.displayName) shared.push("display name");
     if (passport.shareWallet && passport.wallet) shared.push("public wallet");
     if (passport.shareRegion) shared.push("country: Indonesia");
     return { shared: shared, never: ["email", "seed phrase", "private key", "password", "KTP/ID"] };
   }
   function funnel(events) {
-    var f = { visits: 0, passports: 0, grants: 0, checkins: 0, revokes: 0 };
+    var f = { visits: 0, passports: 0, grants: 0, checkins: 0, revokes: 0, claims: 0 };
     (events || []).forEach(function (e) {
       if (e.type === "visit") f.visits++;
       else if (e.type === "passport") f.passports++;
       else if (e.type === "grant") f.grants++;
       else if (e.type === "checkin") f.checkins++;
       else if (e.type === "revoke") f.revokes++;
+      else if (e.type === "claim") f.claims++;
     });
     f.completionPct = f.visits ? Math.round((f.passports / f.visits) * 100) : 0;
     f.returnPct = f.passports ? Math.round((f.checkins / f.passports) * 100) : 0;
@@ -68,8 +70,16 @@
         createdAt: Number(p.createdAt) || Date.now()
       } : null,
       grant: obj.grant && Array.isArray(obj.grant.actions) ? (function(){ var g=makeGrant(obj.grant, Number(obj.grant.createdAt) || Date.now()); g.revoked=!!obj.grant.revoked; if(Number(obj.grant.expiresAt)>0) g.expiresAt=Number(obj.grant.expiresAt); return g; })() : null,
-      events: Array.isArray(obj.events) ? obj.events.slice(0, 500).filter(function (e) { return e && ["visit","passport","grant","checkin","revoke"].indexOf(e.type)>=0; }).map(function(e){return {type:e.type,at:Number(e.at)||Date.now(),detail:String(e.detail||"").slice(0,80)};}) : []
+      events: Array.isArray(obj.events) ? obj.events.slice(0, 500).filter(function (e) { return e && ["visit","passport","grant","checkin","revoke","claim"].indexOf(e.type)>=0; }).map(function(e){return {type:e.type,at:Number(e.at)||Date.now(),detail:String(e.detail||"").slice(0,80)};}) : [],
+      claimRefs: Array.isArray(obj.claimRefs) ? obj.claimRefs.slice(0, 50).map(function(r){return {ref:validClaimRef(r&&r.ref),campaign:String((r&&r.campaign)||"").slice(0,60),at:Number(r&&r.at)||Date.now()};}).filter(function(r){return !!r.ref;}) : []
     };
+  }
+  function validClaimRef(ref){
+    ref=String(ref||"").trim().slice(0,200);
+    if(!ref || /\s/.test(ref) || /^http:\/\//i.test(ref)) return "";
+    if(/^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/\S*)?$/.test(ref)) return ref;
+    if(/^[A-Za-z0-9][A-Za-z0-9._:\/-]{7,}$/.test(ref) && !/^(seed|mnemonic|private)/i.test(ref)) return ref;
+    return "";
   }
   function refCode(id){ var h=passportId(id||""); return "AP-"+h.slice(-6).toUpperCase(); }
   function parseRef(search){ var m=String(search||"").match(/[?&]ref=(AP-[A-Z0-9]{6})/i); return m?m[1].toUpperCase():""; }
@@ -86,7 +96,7 @@
   function daysLeft(grant,now){ if(!grant) return 0; return Math.max(0,Math.ceil((grant.expiresAt-(now==null?Date.now():now))/86400000)); }
   function duplicateCheckin(events,campaign,now){
     now=now==null?Date.now():now; var c=String(campaign||"").trim().toLowerCase();
-    return (events||[]).some(function(e){return e.type==="checkin"&&String(e.detail||"").trim().toLowerCase()===c&&(now-e.at)<86400000;});
+    return (events||[]).some(function(e){return e.type==="checkin"&&String(e.detail||"").trim().toLowerCase()===c&&(now-e.at)>=0&&(now-e.at)<86400000;});
   }
   function funnel2(events){
     var f=funnel(events), camps={}, days={}, refs=0;
@@ -166,7 +176,7 @@
       ["generated_at",r.generatedAt,"export time"],["date_from",r.from,"first local event"],["date_to",r.to,"last local event"],
       ["visits",f.visits,"browser sessions on this device"],["passports",f.passports,"passports created on this device"],
       ["grants",f.grants,"agent grants activated"],["checkins",f.checkins,"campaign check-ins (24h duplicate blocked)"],
-      ["revokes",f.revokes,"grants revoked"],["campaigns",f.campaigns,"distinct campaign names checked in"],
+      ["revokes",f.revokes,"grants revoked"],["claim_receipts",f.claims,"user-submitted public claim refs, unverified until Terminal 3 activation"],["campaigns",f.campaigns,"distinct campaign names checked in"],
       ["active_days",f.activeDays,"distinct UTC days with a check-in"],["referral_visits",f.referralVisits,"visits via ?ref= invite code"],
       ["completion_pct",f.completionPct,"passports / visits x100"],["return_pct",f.returnPct,"checkins / passports x100"],
       ["activation_pct",r.activation.pct,"visit-passport-grant-checkin steps completed /4 x100"],
@@ -190,7 +200,7 @@
          :"1. Buka link acara sendiri dulu, selesaikan passport + izin + check-in.\n2. Bagikan link satu channel dalam satu waktu (sumber ter-tag di link).\n3. Minta peserta memakai passport yang sama di acara berikutnya.\n4. Laporkan angka aktual saja; angka lokal bukan DID resmi Terminal 3.\n5. Tanpa janji reward. Jangan pernah minta seed phrase, private key, password, atau KTP.\n")+
       "\nLink: "+u+"\n";
   }
-  var api = { tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
+  var api = { validClaimRef:validClaimRef, tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PassportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);
