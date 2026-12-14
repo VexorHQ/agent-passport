@@ -21,7 +21,13 @@ person exposing private data.
    is the traction signal, not one-off signups.
 5. **Traction dashboard** — visits → passports → grants → check-ins funnel with
    CSV export, so adoption claims are auditable.
-6. **Share kit** — ready-to-post X and Telegram copy (tagging @terminal3io),
+6. **Referral + passport card** — invite link with `?ref=AP-XXXXXX` code,
+   downloadable PNG passport card, copy ID/invite. Referral visits are counted
+   in the funnel; duplicate check-ins within 24h are blocked so traction
+   stays real usage, not spam.
+7. **Agent templates + campaign quick-picks** — one-tap presets, next-step
+   strip, grant countdown/renew, backup import (validated, 1 MB cap).
+8. **Share kit** — ready-to-post X and Telegram copy (tagging @terminal3io),
    with an explicit no-reward-promise disclaimer.
 
 **Honesty / status**
@@ -38,7 +44,7 @@ person exposing private data.
 **Run**
 ```bash
 python3 -m http.server 8791 --directory public
-node test/logic.test.js   # 6/6
+node test/logic.test.js   # 10/10
 ```
 
 **Traction plan (grant criteria: traction 80%, visibility 20%)**

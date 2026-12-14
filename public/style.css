@@ -58,3 +58,15 @@ footer{text-align:center;color:#94a3b8;font-size:12.5px;padding:10px}
 @media(max-width:560px){.badge{display:none}.stats{grid-template-columns:repeat(2,1fr)}main{padding:12px}.panel{padding:17px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 :focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+
+.benefits{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 0}
+.benefits span{font-size:12px;font-weight:750;color:#0f766e;background:rgba(204,251,241,.75);border:1px solid #99f6e4;padding:6px 10px;border-radius:999px}
+.refbanner{color:#1e40af;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:650}
+.nextstrip{margin:12px 0 0;color:#334155;background:rgba(255,255,255,.72);border:1px dashed #93c5fd;border-radius:14px;padding:11px 13px;font-size:14px}
+.nextstrip b{color:#1d4ed8}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 2px}
+.chip{border:1px solid #bfdbfe;background:rgba(255,255,255,.85);color:#1d4ed8;font:inherit;font-size:13px;font-weight:750;padding:8px 12px;border-radius:999px;cursor:pointer;min-height:36px}
+.chip:active,.chip.on{background:linear-gradient(90deg,#2563eb,#0d9488);color:#fff}
+.card .row{margin-top:12px}
+.filebtn{cursor:pointer}
+@media(max-width:560px){.hero{padding:16px 2px 2px}h1{font-size:31px}.lead{font-size:15.5px}.stats div{padding:9px}.stats b{font-size:19px}.steps{grid-template-columns:1fr 1.2fr 1fr}.step{font-size:12px;padding:6px 7px}}

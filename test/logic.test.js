@@ -37,4 +37,32 @@ t("import sanitize rejects bad wallet, caps events", () => {
   const s = L.sanitizeImport({ passport: { id: "passport:local:1", wallet: "0x12345678" }, events: [{ type: "visit" }, { nope: 1 }] });
   assert.strictEqual(s.events.length, 1);
 });
+t("referral code + parse", () => {
+  const code = L.refCode("passport:local:abc");
+  assert.ok(/^AP-[A-Z0-9]{6}$/.test(code));
+  assert.strictEqual(L.parseRef("?ref=" + code.toLowerCase()), code);
+  assert.strictEqual(L.parseRef("?ref=evil"), "");
+});
+t("templates + next step + days left", () => {
+  assert.deepStrictEqual(L.TEMPLATES.reminder.actions, ["claim-reminder"]);
+  assert.strictEqual(L.nextStep({ passport: null, grant: null }), 1);
+  assert.strictEqual(L.nextStep({ passport: {}, grant: null }), 2);
+  const g = L.makeGrant({ agent: "A", actions: ["task-verify"], days: 7 }, 0);
+  assert.strictEqual(L.nextStep({ passport: {}, grant: g }), 2); // expired at real now
+  assert.strictEqual(L.daysLeft(g, 0), 7);
+});
+t("duplicate checkin 24h + funnel2", () => {
+  const ev = [{ type: "visit", at: 0, detail: "ref:AP-ABC123" }, { type: "checkin", at: 1000, detail: "Free Mint" }];
+  assert.strictEqual(L.duplicateCheckin(ev, "free mint", 2000), true);
+  assert.strictEqual(L.duplicateCheckin(ev, "free mint", 1000 + 86400001), false);
+  const f = L.funnel2(ev);
+  assert.deepStrictEqual([f.campaigns, f.referralVisits], [1, 1]);
+});
+t("sanitize preserves revoked grant, drops unknown events", () => {
+  const s = L.sanitizeImport({ passport: null, grant: { agent: "A", actions: ["task-verify"], days: 30, createdAt: 1000, expiresAt: 9999, revoked: true }, events: [{ type: "hack", at: 1 }, { type: "visit", at: 2, detail: "x".repeat(200) }] });
+  assert.strictEqual(s.grant.revoked, true);
+  assert.strictEqual(s.grant.expiresAt, 9999);
+  assert.strictEqual(s.events.length, 1);
+  assert.strictEqual(s.events[0].detail.length, 80);
+});
 console.log(n + "/" + n + " tests passed");

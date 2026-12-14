@@ -16,7 +16,7 @@
     return w.length >= 8 && w.length <= 80 && !/\s/.test(w);
   }
   function makeGrant(input, now) {
-    now = now || Date.now();
+    now = now == null ? Date.now() : now;
     var days = [7, 30, 90].indexOf(input.days) >= 0 ? input.days : 30;
     var actions = (input.actions || []).filter(function (a) {
       return ["eligibility-check", "task-verify", "claim-reminder", "profile-share"].indexOf(a) >= 0;
@@ -31,7 +31,7 @@
   }
   function grantActive(grant, now) {
     if (!grant || grant.revoked) return false;
-    return (now || Date.now()) < grant.expiresAt && grant.actions.length > 0;
+    return (now == null ? Date.now() : now) < grant.expiresAt && grant.actions.length > 0;
   }
   function disclosure(passport) {
     if (!passport) return { shared: [], never: ["email", "seed phrase", "private key", "password", "KTP/ID"] };
@@ -66,11 +66,37 @@
         shareName: !!p.shareName, shareWallet: !!p.shareWallet, shareRegion: !!p.shareRegion,
         createdAt: Number(p.createdAt) || Date.now()
       } : null,
-      grant: obj.grant && Array.isArray(obj.grant.actions) ? makeGrant(obj.grant, Number(obj.grant.createdAt) || Date.now()) : null,
-      events: Array.isArray(obj.events) ? obj.events.slice(0, 500).filter(function (e) { return e && typeof e.type === "string"; }) : []
+      grant: obj.grant && Array.isArray(obj.grant.actions) ? (function(){ var g=makeGrant(obj.grant, Number(obj.grant.createdAt) || Date.now()); g.revoked=!!obj.grant.revoked; if(Number(obj.grant.expiresAt)>0) g.expiresAt=Number(obj.grant.expiresAt); return g; })() : null,
+      events: Array.isArray(obj.events) ? obj.events.slice(0, 500).filter(function (e) { return e && ["visit","passport","grant","checkin","revoke"].indexOf(e.type)>=0; }).map(function(e){return {type:e.type,at:Number(e.at)||Date.now(),detail:String(e.detail||"").slice(0,80)};}) : []
     };
   }
-  var api = { passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, sanitizeImport: sanitizeImport };
+  function refCode(id){ var h=passportId(id||""); return "AP-"+h.slice(-6).toUpperCase(); }
+  function parseRef(search){ var m=String(search||"").match(/[?&]ref=(AP-[A-Z0-9]{6})/i); return m?m[1].toUpperCase():""; }
+  var TEMPLATES={
+    checker:{agent:"Claim Checker",actions:["eligibility-check","task-verify"]},
+    reminder:{agent:"Claim Reminder",actions:["claim-reminder"]},
+    full:{agent:"Community Agent",actions:["eligibility-check","task-verify","claim-reminder","profile-share"]}
+  };
+  function nextStep(state){
+    if(!state||!state.passport) return 1;
+    if(!grantActive(state.grant)) return 2;
+    return 3;
+  }
+  function daysLeft(grant,now){ if(!grant) return 0; return Math.max(0,Math.ceil((grant.expiresAt-(now==null?Date.now():now))/86400000)); }
+  function duplicateCheckin(events,campaign,now){
+    now=now==null?Date.now():now; var c=String(campaign||"").trim().toLowerCase();
+    return (events||[]).some(function(e){return e.type==="checkin"&&String(e.detail||"").trim().toLowerCase()===c&&(now-e.at)<86400000;});
+  }
+  function funnel2(events){
+    var f=funnel(events), camps={}, days={}, refs=0;
+    (events||[]).forEach(function(e){
+      if(e.type==="checkin"){ camps[String(e.detail||"").toLowerCase()]=1; days[new Date(e.at).toISOString().slice(0,10)]=1; }
+      if(e.type==="visit"&&/^ref:/.test(e.detail||"")) refs++;
+    });
+    f.campaigns=Object.keys(camps).length; f.activeDays=Object.keys(days).length; f.referralVisits=refs;
+    return f;
+  }
+  var api = { passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PassportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);
