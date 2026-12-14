@@ -273,3 +273,16 @@ console.log("PRD v2 tests passed");
   assert.strictEqual(L.funnelBar(50,10),100,"funnel capped");
   console.log("v2.9 tests passed");
 })();
+
+// v3.0 visual audit: unified activation status + funnel rows
+(function(){
+  var now=Date.now();
+  var st=L.activationStatus({passport:{id:"passport:local:0123456789abcdef"},grant:L.makeGrant({agent:"Program Checker",actions:["eligibility-check"],days:30},now),policyTestedAt:now,events:[{type:"checkin",at:now,detail:"P"}]});
+  assert.strictEqual(st.headline,"Activation 4 of 5");
+  assert.strictEqual(st.detail,"Next: Download anonymous receipt.");
+  var rows=L.funnelRows([{type:"visit",at:now},{type:"visit",at:now},{type:"passport",at:now},{type:"checkin",at:now,detail:"P"}]);
+  assert.deepStrictEqual(rows.map(function(r){return r.label;}),["Visits","Passports","Mandates","Check-ins","Revocations"]);
+  assert.strictEqual(rows[1].conversionPct,50);
+  assert.strictEqual(rows[3].conversionPct,null,"no fake conversion from a zero previous stage");
+  console.log("v3.0 tests passed");
+})();
