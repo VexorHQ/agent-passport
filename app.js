@@ -83,7 +83,6 @@ $("createBtn").addEventListener("click", function () {
   showView("mandate");
 });
 
-$("grantBtnTop").addEventListener("click",function(){$("grantBtn").click();});
 $("grantBtn").addEventListener("click", function () {
   if (!state.passport) { $("grantOut").innerHTML = "<p class='warn'>Create a passport first.</p>"; showView("passport"); return; }
   var actions = Array.prototype.map.call(document.querySelectorAll(".act:checked"), function (c) { return c.value; });
@@ -110,6 +109,7 @@ $("checkinBtn").addEventListener("click", function () {
   $("checkinOut").innerHTML = "<p class='ok'>Check-in recorded: <b>" + esc(campaign) + "</b> with " + esc(state.passport.id) + ". No private data was sent.</p><div class='row wrap'><button type='button' class='btn primary slim' data-act='share-invite'>Share invite</button><button type='button' class='btn secondary slim' data-act='receipt'>Download anonymous traction receipt</button></div>";
 });
 
+$("reuseBtn").addEventListener("click",function(){var r=L.reuseMandate(state);if(!r)return;$("agentName").value=r.agent;$("expiryDays").value=String(r.days);document.querySelectorAll(".act").forEach(function(c){c.checked=r.actions.indexOf(c.value)>=0;});document.querySelectorAll("[data-template]").forEach(function(x){x.classList.remove("on");x.setAttribute("aria-pressed","false");});$("templateOutcome").textContent="Last mandate restored into the form. Review scope and expiry, then activate — nothing is granted until you do.";renderPermSummary();});
 document.querySelectorAll("[data-template]").forEach(function (b) {
   b.addEventListener("click", function () {
     var t = L.TEMPLATES[b.getAttribute("data-template")]; if (!t) return;
@@ -403,14 +403,11 @@ function render() {
   if (streak > 1) $("nextStrip").innerHTML += " <b>Check-in streak: " + streak + " days.</b>";
   if (saveFailed) $("nextStrip").innerHTML += " <b>Warning:</b> device storage is full; the latest data may not be saved. Export a backup now.";
   if (incomingRef) { $("refBanner").classList.remove("hidden"); $("refBanner").textContent = "You were invited with code " + incomingRef + ". Create a passport to begin — no reward is promised."; }
-  $("stats").innerHTML =
-    "<div><b>" + f.passports + "</b><span>passport</span></div>" +
-    "<div><b>" + f.grants + "</b><span>mandates</span></div>" +
-    "<div><b>" + f.checkins + "</b><span>check-in</span></div>" +
-    "<div><b>" + f.campaigns + "</b><span>programs</span></div>";
+  $("stats").innerHTML="<p class='stats-line'><b>"+f.passports+"</b> passport · <b>"+f.grants+"</b> mandates · <b>"+f.checkins+"</b> check-ins · <b>"+f.campaigns+"</b> programs <span>on this device</span></p>";
+  $("reuseBtn").classList.toggle("hidden",!L.reuseMandate(state));
   var actSummary=$("activitySummary"); if(actSummary)actSummary.textContent="Activity history ("+state.events.length+")";
   var ap=L.activationPath(state);
-  $("activationPath").innerHTML="<p class='status-label'>Activation path · "+ap.done+"/"+ap.total+"</p><ol class='apath'>"+ap.steps.map(function(st){return "<li class='"+st.status+"'><span>"+(st.status==="done"?"Done":st.status==="next"?"Now":st.status==="recorded"?"Recorded":"Locked")+"</span>"+esc(st.label)+"</li>";}).join("")+"</ol>"+(ap.next?"<button type='button' class='btn primary' "+(ap.next.key==="receipt"?"data-act='receipt'":"data-goto='"+ap.next.view+"'")+">"+esc(ap.next.label)+"</button>":"<p class='ok'>Activation complete. Repeat check-ins are the traction signal now.</p>");
+  $("activationPath").innerHTML="<p class='status-label'>Activation path · "+ap.done+"/"+ap.total+"</p><ol class='apath'>"+ap.steps.map(function(st){return "<li class='"+st.status+"'><span>"+(st.status==="done"?"Done":st.status==="next"?"Now":st.status==="recorded"?"Recorded":"Locked")+"</span>"+esc(st.label)+"</li>";}).join("")+"</ol>"+(ap.next?"<button type='button' class='btn secondary' "+(ap.next.key==="receipt"?"data-act='receipt'":"data-goto='"+ap.next.view+"'")+">"+esc(ap.next.label)+"</button>":"<p class='ok'>Activation complete. Repeat check-ins are the traction signal now.</p>");
   var td=L.todaySummary(state);
   $("todayOut").innerHTML="<div class='card'><span class='tag'>TODAY</span><p>"+td.activeMandates+" active mandate"+(td.activeMandates===1?"":"s")+" of "+td.totalMandates+(td.soonestExpiry?" · soonest expiry: <b>"+esc(td.soonestExpiry.agent)+"</b> in "+td.soonestExpiry.days+" days":"")+"</p><p class='sub'>"+(td.canCheckin?(td.nextProgram?"Next eligible program: <b>"+esc(td.nextProgram.name)+"</b>.":"Mandate is active — check in below; programs checked in within 24 hours stay blocked against spam."):"No active check-in mandate yet. Activate one in the Mandate view before an agent acts.")+"</p>"+(td.nextProgram&&td.canCheckin?"<div class='row'><button type='button' class='btn primary slim' data-act='use-program' data-slug='"+esc(L.programSlug(td.nextProgram.name))+"'>Check in to "+esc(td.nextProgram.name)+"</button></div>":"")+"</div>";
   var funnelScale = Math.max(5, f.visits, f.passports, f.grants, f.checkins, f.revokes);
@@ -419,11 +416,7 @@ function render() {
   if(L.tractionEmpty(state.events)){
     $("funnel").innerHTML="<div class='traction-empty'><p><b>No traction yet on this device.</b></p><p class='sub'>Activate a mandate, then check in to a program. Repeat check-ins — not signups — are the signal. Official unique-DID counts come from Terminal 3 credits after activation.</p><button type='button' class='btn primary slim' data-goto='mandate'>Activate a mandate</button></div>";
   } else $("funnel").innerHTML =
-    "<div class='kpi-grid'>"+
-    "<div><b>"+esc(mc.completion)+"</b><span>"+(mc.early?"Check-ins":"Completion")+"</span></div>"+
-    "<div><b>"+esc(mc.returnRate)+"</b><span>"+(mc.early?"Active days":"Return")+"</span></div>"+
-    "<div><b>"+(mc.early?f.grants:f.activeDays)+"</b><span>"+(mc.early?"Mandates":"Active days")+"</span></div>"+
-    "<div><b>"+f.campaigns+"</b><span>Programs</span></div></div>"+
+    "<div class='repeat-head'><div><b>"+f.checkins+"</b><span>repeat-use check-ins</span></div><div><b>"+f.activeDays+"</b><span>active days</span></div></div>"+
     "<p class='status-label funnel-title'>Funnel · this device</p>"+
     L.funnelRows(state.events).map(function(r){
       return "<div class='frow'><span>"+esc(r.label)+"</span><div class='bar' role='img' aria-label='"+esc(r.label)+" "+r.value+"'><i style='width:"+L.funnelBar(r.value,funnelScale)+"%'></i></div><b>"+r.value+"</b><small>"+(mc.early||r.conversionPct==null?"—":r.conversionPct+"%")+"</small></div>";
