@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Passport — delegated authorization for AI agents</title>
 <meta name="description" content="A reusable passport and mandate layer for AI agents: scoped permission, selective disclosure, expiry, revocation, and auditable usage evidence — without handing over private data.">
-<link rel="stylesheet" href="style.css?v=2.1.0">
+<link rel="stylesheet" href="style.css?v=2.2.0">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#315c52">
@@ -19,12 +19,14 @@
 <header class="top">
   <a class="brand" href="#"><img src="logo.svg" alt="" width="30" height="30"><span>Agent Passport<small>DELEGATED AUTHORIZATION</small></span></a>
   <nav class="topnav" aria-label="Workspace">
-    <button type="button" data-step="1" class="active">Workspace</button>
-    <button type="button" data-step="2">Mandate</button>
-    <button type="button" data-step="3">Activity</button>
+    <button type="button" data-view="signin" class="active">Sign in</button>
+    <button type="button" data-view="signup">Sign up</button>
+    <button type="button" data-view="passport">Passport</button>
+    <button type="button" data-view="mandate">Mandate</button>
+    <button type="button" data-view="activity">Activity</button>
     <a href="#model">Model</a>
   </nav>
-  <div class="top-actions"><span class="badge" id="t3Status">v2.1.0 · Local mode until T3 activation</span></div>
+  <div class="top-actions"><span class="badge" id="t3Status">v2.2.0 · Local mode until T3 activation</span></div>
 </header>
 <main class="shell">
   <section class="intro">
@@ -32,7 +34,7 @@
       <p class="kicker">Authorization workspace</p>
       <h1>Agents may act. People keep control.</h1>
       <p class="lead">Agent Passport is the mandate layer between a person, an AI agent, and the programs that agent serves. It records <b>who authorized what, for how long, what may be disclosed, and when permission ends</b> — without turning email, identity documents, or wallet history into the price of participation.</p>
-      <div class="hero-cta"><a class="btn primary" href="#create">Create passport</a><a class="btn secondary slim" href="#model">Read the model</a></div>
+      <div class="hero-cta"><button class="btn primary" type="button" data-goto="signup">Create account</button><button class="btn secondary slim" type="button" data-goto="signin">Sign in</button><a class="btn ghost slim" href="#model">Read the model</a></div>
       <p class="honest">No airdrop, reward, or eligibility is promised. This is authorization and privacy infrastructure, not a points scheme.</p>
     </div>
     <aside class="status-panel" aria-label="Authorization status">
@@ -48,9 +50,36 @@
 
   <div class="layout">
   <div class="work">
-  <section class="panel" id="account"><h2>Account · email sign-in</h2><p class="sub">Passwordless email sign-in. <b>Local preview:</b> until the auth backend is connected, the one-time code is shown in the preview inbox below and the account stays on this device — it is not real email delivery and not a Terminal 3 DID.</p><label><span>Email</span><input id="email" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com"></label><div class="row wrap"><button class="btn primary slim" id="emailCodeBtn" type="button">Send one-time code</button><button class="btn ghost slim" id="signOutBtn" type="button">Sign out</button></div><div id="emailInbox" class="out" aria-live="polite"></div><label><span>One-time code</span><input id="emailCode" inputmode="numeric" maxlength="6" placeholder="6-digit code"></label><button class="btn secondary slim" id="emailVerifyBtn" type="button">Verify and sign in</button><div id="accountOut" class="out" aria-live="polite"></div></section>
-  <section class="panel" id="create" data-panel="1">
-    <h2>Create a reusable passport</h2>
+  <section class="panel" id="signin" data-panel="signin">
+    <p class="kicker">Account</p><h2>Sign in</h2>
+    <p class="sub">Welcome back. Enter the email you signed up with and verify the one-time code. <b>Local preview:</b> until the auth backend is connected, the code is shown in the preview inbox below — it is not real email delivery and not a Terminal 3 DID.</p>
+    <label><span>Email</span><input id="signinEmail" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com"></label>
+    <button class="btn primary wide" id="signinCodeBtn" type="button">Send one-time code</button>
+    <div id="signinInbox" class="out" aria-live="polite"></div>
+    <label><span>One-time code</span><input id="signinCode" inputmode="numeric" maxlength="6" placeholder="6-digit code"></label>
+    <button class="btn secondary slim" id="signinVerifyBtn" type="button">Verify and sign in</button>
+    <div id="signinOut" class="out" aria-live="polite"></div>
+    <p class="sub">No account yet? <button class="linkbtn" type="button" data-goto="signup">Create an account</button></p>
+  </section>
+  <section class="panel hidden" id="signup" data-panel="signup">
+    <p class="kicker">Account</p><h2>Create your account</h2>
+    <p class="sub">Sign up with email first. Your passport is created on the next page, after your account is verified. <b>Local preview:</b> until the auth backend is connected, the one-time code is shown in the preview inbox below and the account stays on this device.</p>
+    <label><span>Your name</span><input id="signupName" autocomplete="name" maxlength="40" placeholder="e.g. Alex"></label>
+    <label><span>Email</span><input id="signupEmail" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com"></label>
+    <button class="btn primary wide" id="signupCodeBtn" type="button">Send one-time code</button>
+    <div id="signupInbox" class="out" aria-live="polite"></div>
+    <label><span>One-time code</span><input id="signupCode" inputmode="numeric" maxlength="6" placeholder="6-digit code"></label>
+    <button class="btn secondary slim" id="signupVerifyBtn" type="button">Verify and create account</button>
+    <div id="signupOut" class="out" aria-live="polite"></div>
+    <p class="sub">Already have an account? <button class="linkbtn" type="button" data-goto="signin">Sign in</button></p>
+  </section>
+  <section class="panel hidden" id="account" data-panel="account">
+    <p class="kicker">Account</p><h2>Your account</h2>
+    <div id="accountOut" class="out" aria-live="polite"></div>
+    <div class="row wrap"><button class="btn primary slim" type="button" data-goto="passport">Continue to passport</button><button class="btn ghost slim" id="signOutBtn" type="button">Sign out</button></div>
+  </section>
+  <section class="panel hidden" id="create" data-panel="passport">
+    <p class="kicker">Passport</p><h2>Create a reusable passport</h2>
     <p class="sub">The passport is a stable authorization identity for agent-mediated participation. Everything is optional except consent. Never enter a seed phrase, private key, password, or government ID — they are never asked for and secret-shaped input is rejected.</p>
     <label><span>Display name (optional)</span><input id="displayName" autocomplete="nickname" maxlength="40" placeholder="e.g. Alex, community operator"></label>
     <label><span>Public wallet address (optional)</span><input id="wallet" maxlength="80" placeholder="Public address only"></label>
@@ -65,7 +94,7 @@
     <div id="passportOut" class="out" aria-live="polite"></div>
   </section>
 
-  <section class="panel hidden" data-panel="2">
+  <section class="panel hidden" data-panel="mandate">
     <h2>Grant a narrow agent mandate</h2>
     <p class="sub">A mandate is not account access. It is a bounded instruction: named agent, allowed actions, expiry date, disclosure boundary, and revocation. Anything outside that scope should fail closed.</p>
     <div class="chips" role="group" aria-label="Agent templates">
@@ -91,7 +120,7 @@
     <div id="policyOut" class="out" aria-live="polite"></div>
   </section>
 
-  <section class="panel hidden" data-panel="3">
+  <section class="panel hidden" data-panel="activity">
     <h2>Use it again — and prove repeat use</h2>
     <p class="sub">Traction is not a signup count. The meaningful signal is the same passport returning across sessions and programs, under an active mandate, without duplicate spam.</p>
     <div class="chips" role="group" aria-label="Program quick picks">
@@ -159,8 +188,8 @@
 
   </div>
 </main>
-<footer>v2.1.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
-<script src="logic.js?v=2.1.0"></script>
-<script src="app.js?v=2.1.0"></script>
+<footer>v2.2.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
+<script src="logic.js?v=2.2.0"></script>
+<script src="app.js?v=2.2.0"></script>
 </body>
 </html>
