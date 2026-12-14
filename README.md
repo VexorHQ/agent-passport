@@ -44,6 +44,12 @@ person exposing private data.
     imported fake `did:t3n` IDs are rejected, and check-in streaks reward
     repeat use.
 
+11. **Launch kit + traction evidence (v1.5.0)** — organizers download a
+    ready launch kit (announcement, X post, checklist, source-tagged link);
+    the funnel export is now a defined traction-evidence CSV (date range,
+    conversion rates, metric definitions, local-only scope), and the
+    dashboard shows a referral conversion view with its cross-device caveat.
+
 **Honesty / status**
 - Current build runs in **local mode**: passport IDs are labelled
   `passport:local:…` and are *not* claimed to be `did:t3n` identities.
@@ -58,7 +64,7 @@ person exposing private data.
 **Run**
 ```bash
 python3 -m http.server 8791 --directory public
-node test/logic.test.js   # 18/18
+node test/logic.test.js   # 21/21
 ```
 
 **Traction plan (grant criteria: traction 80%, visibility 20%)**

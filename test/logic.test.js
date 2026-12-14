@@ -115,4 +115,22 @@ t("checkin streak consecutive days", () => {
   assert.strictEqual(L.checkinStreak(ev, now), 3);
   assert.strictEqual(L.checkinStreak([], now), 0);
 });
+t("traction evidence csv defined + honest scope", () => {
+  const ev=[{type:"visit",at:1000,detail:"src:tg"},{type:"passport",at:2000},{type:"checkin",at:3000,detail:"A, B"}];
+  const csv=L.tractionCsv(ev,4000);
+  assert.ok(csv.startsWith("metric,value,definition"));
+  assert.ok(csv.includes("date_from") && csv.includes("local device only"));
+  assert.ok(csv.includes('"A, B"')===false); // campaign names not exported raw
+  const r=L.tractionReport(ev,4000); assert.strictEqual(r.counts.checkins,1);
+});
+t("referral view local-only caveat", () => {
+  const v=L.referralView([{type:"visit",detail:"ref:AP-ABC123"},{type:"passport"}]);
+  assert.deepStrictEqual([v.referralVisits,v.passports],[1,1]);
+  assert.ok(v.note.includes("cannot be linked across devices"));
+});
+t("launch kit bilingual honest", () => {
+  const kit=L.launchKit("Mint Sabtu","https://x.io/?c=Mint","id");
+  assert.ok(kit.includes("Mint Sabtu") && kit.includes("Tanpa janji reward") && kit.includes("https://x.io/?c=Mint"));
+  assert.ok(L.launchKit("Mint","https://x.io","en").includes("Organizer checklist"));
+});
 console.log(n + "/" + n + " tests passed");
