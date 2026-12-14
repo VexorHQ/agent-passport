@@ -82,3 +82,21 @@ node test/logic.test.js
 **Repo:** https://github.com/VexorHQ/agent-passport
 
 Built by Vexor for the Terminal 3 Build+Scale Agent Micro Grant.
+
+## Email verification codes (real delivery)
+
+Sign-up / sign-in codes are emailed through Resend from Vercel serverless
+functions (`api/send-code.js`, `api/verify-code.js`). The code is generated
+and hashed server-side; it is never shown in the page when email is configured.
+
+Activation (account owner):
+1. Create a Resend account and an API key.
+2. Verify a sending domain in Resend (required to email arbitrary users;
+   `onboarding@resend.dev` only delivers to the Resend account owner).
+3. In the Vercel project, set environment variables:
+   - `RESEND_API_KEY` — the Resend API key (server-only secret)
+   - `AUTH_SECRET` — a long random string (server-only secret)
+   - `EMAIL_FROM` — e.g. `Agent Passport <no-reply@yourdomain>`
+4. Redeploy. `GET /api/health` reports `emailConfigured: true`.
+
+Until then the deployment honestly falls back to a labelled local preview code.
