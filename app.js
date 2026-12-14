@@ -384,10 +384,9 @@ function render() {
   var ms=state.mandates||[]; $("mandatesOut").innerHTML=ms.length?"<h3>Your mandates ("+ms.length+")</h3>"+ms.slice().reverse().map(function(m){return "<div class='card'><span class='tag "+(L.mandateStatus(m)==="active"?"on":"off")+"'>"+L.mandateStatus(m).toUpperCase()+"</span><p><b>"+esc(m.agent)+"</b> · "+m.scopes.map(esc).join(", ")+"</p><p class='sub'>Disclosure: "+(m.disclosure.join(", ")||"passport id only")+" · expires "+new Date(m.expiresAt).toLocaleDateString("en-GB")+"</p></div>";}).join(""):"";
   var om=L.organizerMetrics(state.programs,state.events,[],ms); var oc=L.outcomeSummary(state.events);
   $("dashboardOut").innerHTML="<div class='card'><span class='tag'>PRIVATE ORGANIZER DASHBOARD · "+esc(om.label.toUpperCase())+"</span><p>"+om.programs+" programs · "+om.uniquePassports+" unique passports · "+om.activeMandates+" active mandates · "+om.checkins+" check-ins · "+om.repeatCheckins+" repeat check-ins</p><p class='sub'>Self-reported/local only. Terminal 3-verified: 0 until activation. Headline metric = active mandates + repeat check-ins, never raw signups.</p>"+(oc.total?"<p class='sub'>Participant outcomes (aggregate): "+oc.smooth+" smooth ("+oc.smoothPct+"%) · "+oc.friction+" friction ("+oc.frictionPct+"%) · "+oc.blocked+" blocked ("+oc.blockedPct+"%)</p>":"")+(state.programs||[]).map(function(pr){return "<p><b>"+esc(pr.name)+"</b> · /"+esc(pr.slug)+(pr.purpose?" · "+esc(pr.purpose):"")+"</p><div class='row wrap'><button type='button' class='btn secondary slim' data-act='use-program' data-slug='"+esc(pr.slug)+"'>Use program</button><button type='button' class='btn ghost slim' data-act='clone-program' data-slug='"+esc(pr.slug)+"'>Clone as template</button></div>";}).join("")+"</div>";
-  var ns = L.nextStep(state);
+  var ns = L.nextStep(state); var ast = L.activationStatus(state);
   $("nextStrip").innerHTML = ns === 1 ? "<b>Next step:</b> create an account or sign in, then create your passport on its own page." :
-    ns === 2 ? "<b>Next step:</b> activate a narrow agent mandate in the Mandate view." :
-    "<b>Ready to reuse:</b> check in to a program in step 3, then invite others with code " + L.refCode(state.passport.id) + ".";
+    "<b>"+esc(ast.headline)+".</b> "+esc(ast.detail)+(ast.next?"":" Invite others with code "+L.refCode(state.passport.id)+".")+" <span class='local-chip'>Local mode</span>";
   if (demoMode) { $("demoBanner").classList.remove("hidden"); $("demoBanner").textContent = "Demo mode: synthetic sample data, not a real user. Create your own passport to begin — no reward is promised."; }
   var ex = L.expiryInfo(state.grant);
   if (ex.level === "expiring") $("nextStrip").innerHTML = "<b>Mandate expires soon:</b> " + esc(state.grant.agent) + " has " + ex.days + " days left. Renew, revoke, or download a calendar reminder in the Mandate view.";
@@ -404,14 +403,23 @@ function render() {
     "<div><b>" + f.campaigns + "</b><span>programs</span></div>";
   var actSummary=$("activitySummary"); if(actSummary)actSummary.textContent="Activity history ("+state.events.length+")";
   var ap=L.activationPath(state);
-  $("activationPath").innerHTML="<p class='status-label'>Activation path · "+ap.done+"/"+ap.total+"</p><ol class='apath'>"+ap.steps.map(function(st){return "<li class='"+st.status+"'><span>"+(st.status==="done"?"Done":st.status==="next"?"Next":st.status==="recorded"?"Recorded":"Locked")+"</span>"+esc(st.label)+"</li>";}).join("")+"</ol>"+(ap.next?"<button type='button' class='btn primary slim' data-goto='"+ap.next.view+"'>Continue: "+esc(ap.next.label)+"</button>":"<p class='ok'>Activation complete. Repeat check-ins are the traction signal now.</p>");
+  $("activationPath").innerHTML="<p class='status-label'>Activation path · "+ap.done+"/"+ap.total+"</p><ol class='apath'>"+ap.steps.map(function(st){return "<li class='"+st.status+"'><span>"+(st.status==="done"?"Done":st.status==="next"?"Now":st.status==="recorded"?"Recorded":"Locked")+"</span>"+esc(st.label)+"</li>";}).join("")+"</ol>"+(ap.next?"<button type='button' class='btn primary' "+(ap.next.key==="receipt"?"data-act='receipt'":"data-goto='"+ap.next.view+"'")+">"+esc(ap.next.label)+"</button>":"<p class='ok'>Activation complete. Repeat check-ins are the traction signal now.</p>");
   var td=L.todaySummary(state);
   $("todayOut").innerHTML="<div class='card'><span class='tag'>TODAY</span><p>"+td.activeMandates+" active mandate"+(td.activeMandates===1?"":"s")+" of "+td.totalMandates+(td.soonestExpiry?" · soonest expiry: <b>"+esc(td.soonestExpiry.agent)+"</b> in "+td.soonestExpiry.days+" days":"")+"</p><p class='sub'>"+(td.canCheckin?(td.nextProgram?"Next eligible program: <b>"+esc(td.nextProgram.name)+"</b>.":"Mandate is active — check in below; programs checked in within 24 hours stay blocked against spam."):"No active check-in mandate yet. Activate one in the Mandate view before an agent acts.")+"</p>"+(td.nextProgram&&td.canCheckin?"<div class='row'><button type='button' class='btn primary slim' data-act='use-program' data-slug='"+esc(L.programSlug(td.nextProgram.name))+"'>Check in to "+esc(td.nextProgram.name)+"</button></div>":"")+"</div>";
   var funnelScale = Math.max(5, f.visits, f.passports, f.grants, f.checkins, f.revokes);
-  $("funnel").innerHTML = ["visits", "passports", "grants", "checkins", "revokes"].map(function (k) {
-    return "<div class='frow'><span>" + k + "</span><div class='bar' role='img' aria-label='" + k + " " + f[k] + " of scale " + funnelScale + "'><i style='width:" + L.funnelBar(f[k], funnelScale) + "%'></i></div><b>" + f[k] + "</b></div>";
-  }).join("") + "<p class='sub funnel-scale'>Bars scaled to " + funnelScale + " (minimum 5), so one early user never looks like a full funnel.</p>" + "<p class='sub'>Completion " + f.completionPct + "% · return " + f.returnPct + "% · campaign " + f.campaigns + " · active days " + f.activeDays + " · referral visits " + f.referralVisits + " · activation " + L.activation(state.events).pct + "%" + (L.activation(state.events).minutesToCheckin == null ? "" : " · first check-in after " + L.activation(state.events).minutesToCheckin + " minutes") + " · sources " + esc(Object.keys(L.sourceCounts(state.events)).map(function(k){return k+" "+L.sourceCounts(state.events)[k];}).join(", ") || "direct") + "</p>" +
-    "<p class='sub'>Referral: " + L.referralView(state.events).referralVisits + " invite visits → " + L.referralView(state.events).passports + " passport, " + L.referralView(state.events).checkins + " check-ins on this device. " + esc(L.referralView(state.events).note) + "</p>";
+  var rv=L.referralView(state.events), srcs=Object.keys(L.sourceCounts(state.events)).map(function(k){return k+" "+L.sourceCounts(state.events)[k];}).join(", ")||"direct";
+  $("funnel").innerHTML =
+    "<div class='kpi-grid'>"+
+    "<div><b>"+f.completionPct+"%</b><span>Completion</span></div>"+
+    "<div><b>"+f.returnPct+"%</b><span>Return</span></div>"+
+    "<div><b>"+f.activeDays+"</b><span>Active days</span></div>"+
+    "<div><b>"+f.campaigns+"</b><span>Programs</span></div></div>"+
+    "<p class='status-label funnel-title'>Funnel · this device</p>"+
+    L.funnelRows(state.events).map(function(r){
+      return "<div class='frow'><span>"+esc(r.label)+"</span><div class='bar' role='img' aria-label='"+esc(r.label)+" "+r.value+"'><i style='width:"+L.funnelBar(r.value,funnelScale)+"%'></i></div><b>"+r.value+"</b><small>"+r.conversionPct+"%</small></div>";
+    }).join("")+
+    "<p class='sub funnel-scale'>Bars scaled to "+funnelScale+" (minimum 5). Percentages compare each stage with the previous one.</p>"+
+    "<details class='evidence-more'><summary>Referral and source detail</summary><p class='sub'>"+rv.referralVisits+" invite visits → "+rv.passports+" passport · "+rv.checkins+" check-ins. Sources: "+esc(srcs)+". "+esc(rv.note)+"</p></details>";
 
   if (state.passport) {
     $("passportOut").innerHTML = "<div class='card'><span class='tag'>LOCAL PASSPORT</span><code>" + esc(state.passport.id) + "</code>" +

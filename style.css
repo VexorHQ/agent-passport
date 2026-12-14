@@ -244,3 +244,27 @@ body.authed .status-panel{padding:16px 20px 12px}
   body.authed .stats div{padding:8px 2px}
   .stage-h,.stage-fold{scroll-margin-top:150px}
 }
+
+/* v3.0 visual audit: unified status, decision dashboard */
+.local-chip{display:inline-block;padding:2px 7px;border:1px solid var(--line);background:var(--surface-2);color:var(--accent-dark);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);margin:0 0 16px;background:var(--surface)}
+.kpi-grid div{padding:11px 4px;text-align:center;border-left:1px solid var(--line)}
+.kpi-grid div:first-child{border-left:0}
+.kpi-grid b{display:block;font-size:19px;color:var(--accent-dark)}
+.kpi-grid span{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.funnel-title{margin:0 0 8px}
+.frow{grid-template-columns:92px 1fr 28px 38px}.frow small{text-align:right;color:var(--muted);font-size:11px;font-weight:700}
+.evidence-more{margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
+.evidence-more summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--accent-dark)}
+.activation .btn.primary{width:100%;justify-content:center}
+@media(max-width:640px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.kpi-grid div:nth-child(3){border-left:0;border-top:1px solid var(--line)}.kpi-grid div:nth-child(4){border-top:1px solid var(--line)}}
+/* v3.0 visual audit round 2: no white void beside status */
+body.authed .intro{grid-template-columns:1fr}
+body.authed .intro-main{display:none}
+body.authed .status-panel{border-left:0}
+body.authed .benefits{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px}
+@media(min-width:761px){
+  body.authed .apath{display:grid;grid-template-columns:repeat(5,1fr);gap:0 14px}
+  body.authed .apath li{align-items:flex-start}
+  body.authed .nextstrip{max-width:760px}
+}
