@@ -151,7 +151,46 @@
     var streak=0; while(days[d.toISOString().slice(0,10)]){ streak++; d.setUTCDate(d.getUTCDate()-1); }
     return streak;
   }
-  var api = { grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
+  function csvCell(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+  function tractionReport(events,now){
+    var f=funnel2(events), act=activation(events), times=(events||[]).map(function(e){return e.at;}).filter(function(t){return t>0;});
+    return { generatedAt:new Date(now==null?Date.now():now).toISOString(),
+      from:times.length?new Date(Math.min.apply(null,times)).toISOString():"",
+      to:times.length?new Date(Math.max.apply(null,times)).toISOString():"",
+      counts:f, activation:act, sources:sourceCounts(events),
+      scope:"local device only; official unique DIDs come from Terminal 3 credits after activation" };
+  }
+  function tractionCsv(events,now){
+    var r=tractionReport(events,now), f=r.counts;
+    var rows=[["metric","value","definition"],
+      ["generated_at",r.generatedAt,"export time"],["date_from",r.from,"first local event"],["date_to",r.to,"last local event"],
+      ["visits",f.visits,"browser sessions on this device"],["passports",f.passports,"passports created on this device"],
+      ["grants",f.grants,"agent grants activated"],["checkins",f.checkins,"campaign check-ins (24h duplicate blocked)"],
+      ["revokes",f.revokes,"grants revoked"],["campaigns",f.campaigns,"distinct campaign names checked in"],
+      ["active_days",f.activeDays,"distinct UTC days with a check-in"],["referral_visits",f.referralVisits,"visits via ?ref= invite code"],
+      ["completion_pct",f.completionPct,"passports / visits x100"],["return_pct",f.returnPct,"checkins / passports x100"],
+      ["activation_pct",r.activation.pct,"visit-passport-grant-checkin steps completed /4 x100"],
+      ["minutes_to_first_checkin",r.activation.minutesToCheckin==null?"":r.activation.minutesToCheckin,"first visit to first check-in"],
+      ["sources",Object.keys(r.sources).map(function(k){return k+"="+r.sources[k];}).join("; "),"visit source attribution"],
+      ["scope",r.scope,"honesty boundary; never report as official DID count"]];
+    return rows.map(function(row){return row.map(csvCell).join(",");}).join("\n")+"\n";
+  }
+  function referralView(events){
+    var f=funnel2(events);
+    return { referralVisits:f.referralVisits, passports:f.passports, grants:f.grants, checkins:f.checkins,
+      note:"Local device only: referral visits and completions cannot be linked across devices until Terminal 3 activation." };
+  }
+  function launchKit(name,link,lang){
+    var en=lang==="en", c=String(name||"Agent Passport event").slice(0,60), u=String(link||"");
+    return "# "+c+" — Agent Passport launch kit\n\n"+
+      (en?"## Announcement (Telegram/WhatsApp/Discord)\n":"## Pengumuman (Telegram/WhatsApp/Discord)\n")+shareText("event",lang,u,c)+"\n\n"+
+      "## Post X\n"+shareText("x",lang,u)+"\n\n"+
+      (en?"## Organizer checklist\n":"## Checklist organizer\n")+
+      (en?"1. Open the event link yourself first and finish passport + grant + check-in.\n2. Share the link in one channel at a time (source is tagged in the link).\n3. Ask participants to reuse the same passport at the next event.\n4. Report actual counts only; local numbers are not official Terminal 3 DIDs.\n5. No reward is promised. Never ask for seed phrases, private keys, passwords or ID documents.\n"
+         :"1. Buka link acara sendiri dulu, selesaikan passport + izin + check-in.\n2. Bagikan link satu channel dalam satu waktu (sumber ter-tag di link).\n3. Minta peserta memakai passport yang sama di acara berikutnya.\n4. Laporkan angka aktual saja; angka lokal bukan DID resmi Terminal 3.\n5. Tanpa janji reward. Jangan pernah minta seed phrase, private key, password, atau KTP.\n")+
+      "\nLink: "+u+"\n";
+  }
+  var api = { tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PassportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

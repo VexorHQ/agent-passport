@@ -19,7 +19,7 @@
 <header class="top">
   <a class="brand" href="#"><img src="logo.svg" alt="" width="34" height="34"><span>Agent<strong>Passport</strong><small>DELEGATED · PRIVATE · REVOCABLE</small></span></a>
   <div class="top-actions">
-    <span class="badge" id="t3Status">v1.4.0 · T3: belum terhubung</span>
+    <span class="badge" id="t3Status">v1.5.0 · T3: belum terhubung</span>
     <button class="btn ghost slim" id="langBtn" type="button">EN</button>
   </div>
 </header>
@@ -105,7 +105,7 @@
     <p class="sub">Buat link acara: peserta membuka link, campaign terisi otomatis, passport mereka sendiri yang dipakai. Rekap unik resmi tetap dari Terminal 3.</p>
     <label><span>Nama acara / campaign</span><input id="eventName" maxlength="60" placeholder="mis. Sesi free mint Sabtu"></label>
     <label><span>Channel distribusi (atribusi sumber)</span><select id="eventSrc"><option value="event">Acara / langsung</option><option value="telegram">Telegram</option><option value="x">X</option><option value="whatsapp">WhatsApp</option><option value="discord">Discord</option></select></label>
-    <div class="row wrap"><button class="btn primary slim" id="eventShareBtn" type="button">Share acara</button><button class="btn secondary slim" id="eventLinkBtn" type="button">Copy link acara</button><button class="btn secondary slim" id="eventCardBtn" type="button">Kartu acara PNG</button><button class="btn ghost slim" id="proofBtn" type="button">Copy bukti pemakaian</button></div>
+    <div class="row wrap"><button class="btn primary slim" id="eventShareBtn" type="button">Share acara</button><button class="btn secondary slim" id="eventLinkBtn" type="button">Copy link acara</button><button class="btn secondary slim" id="eventCardBtn" type="button">Kartu acara PNG</button><button class="btn ghost slim" id="proofBtn" type="button">Copy bukti pemakaian</button><button class="btn secondary slim" id="launchKitBtn" type="button">Download launch kit</button></div>
     <p class="sub" id="eventOut" aria-live="polite"></p>
     <h3 data-i="activity">Aktivitas</h3>
     <ul class="activity" id="activity"></ul>
@@ -143,7 +143,7 @@
   <button type="button" data-step="3">Check-in</button>
   <a href="#cara" data-i="howB">Cara</a>
 </nav>
-<footer>v1.4.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · data tersimpan di perangkatmu</footer>
+<footer>v1.5.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · data tersimpan di perangkatmu</footer>
 <script src="logic.js?v=1.4.0"></script>
 <script src="app.js?v=1.4.0"></script>
 </body>

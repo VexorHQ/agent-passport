@@ -163,8 +163,7 @@ $("exportBtn").addEventListener("click", function () {
   download("agent-passport.json", JSON.stringify(state, null, 2), "application/json");
 });
 $("exportCsv").addEventListener("click", function () {
-  var f = L.funnel2(state.events), act = L.activation(state.events);
-  download("traction-funnel.csv", "metric,value\nvisits," + f.visits + "\npassports," + f.passports + "\ngrants," + f.grants + "\ncheckins," + f.checkins + "\nrevokes," + f.revokes + "\ncampaigns," + f.campaigns + "\nactive_days," + f.activeDays + "\nreferral_visits," + f.referralVisits + "\ncompletion_pct," + f.completionPct + "\nreturn_pct," + f.returnPct + "\nactivation_pct," + act.pct + "\nminutes_to_first_checkin," + (act.minutesToCheckin == null ? "" : act.minutesToCheckin) + "\n", "text/csv");
+  download("traction-evidence.csv", L.tractionCsv(state.events), "text/csv");
 });
 $("wipeBtn").addEventListener("click", function () {
   if (!confirm("Hapus passport, izin, dan aktivitas dari perangkat ini?")) return;
@@ -210,6 +209,7 @@ function downloadEventCard(name, link) {
   c.toBlob(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "agent-passport-event.png"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 500); });
 }
 $("proofBtn").addEventListener("click", function () { copyText(L.proofSummary(state.events), "Bukti pemakaian"); });
+$("launchKitBtn").addEventListener("click", function () { var d = eventData(); if (d) download("agent-passport-launch-kit.md", L.launchKit(d.name, d.link, lang), "text/markdown"); });
 function render() {
   var f = L.funnel2(state.events);
   var ns = L.nextStep(state);
@@ -233,7 +233,8 @@ function render() {
   $("funnel").innerHTML = ["visits", "passports", "grants", "checkins", "revokes"].map(function (k) {
     var max = Math.max(1, f.visits);
     return "<div class='frow'><span>" + k + "</span><div class='bar'><i style='width:" + Math.round((f[k] / max) * 100) + "%'></i></div><b>" + f[k] + "</b></div>";
-  }).join("") + "<p class='sub'>Completion " + f.completionPct + "% · return " + f.returnPct + "% · campaign " + f.campaigns + " · hari aktif " + f.activeDays + " · kunjungan referral " + f.referralVisits + " · aktivasi " + L.activation(state.events).pct + "%" + (L.activation(state.events).minutesToCheckin == null ? "" : " · check-in pertama setelah " + L.activation(state.events).minutesToCheckin + " menit") + " · sumber " + esc(Object.keys(L.sourceCounts(state.events)).map(function(k){return k+" "+L.sourceCounts(state.events)[k];}).join(", ") || "direct") + "</p>";
+  }).join("") + "<p class='sub'>Completion " + f.completionPct + "% · return " + f.returnPct + "% · campaign " + f.campaigns + " · hari aktif " + f.activeDays + " · kunjungan referral " + f.referralVisits + " · aktivasi " + L.activation(state.events).pct + "%" + (L.activation(state.events).minutesToCheckin == null ? "" : " · check-in pertama setelah " + L.activation(state.events).minutesToCheckin + " menit") + " · sumber " + esc(Object.keys(L.sourceCounts(state.events)).map(function(k){return k+" "+L.sourceCounts(state.events)[k];}).join(", ") || "direct") + "</p>" +
+    "<p class='sub'>Referral: " + L.referralView(state.events).referralVisits + " kunjungan undangan → " + L.referralView(state.events).passports + " passport, " + L.referralView(state.events).checkins + " check-in di perangkat ini. " + esc(L.referralView(state.events).note) + "</p>";
 
   if (state.passport) {
     $("passportOut").innerHTML = "<div class='card'><span class='tag'>PASSPORT LOKAL</span><code>" + esc(state.passport.id) + "</code>" +
