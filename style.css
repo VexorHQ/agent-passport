@@ -283,3 +283,23 @@ body.authed .benefits{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px}
 }
 
 .mandate-actions{position:static}
+
+/* v3.2 visual audit: mandate readiness, unclipped legends, even controls */
+fieldset{margin-top:20px;padding:14px 16px 10px;overflow:visible}
+legend{float:left;width:auto;max-width:calc(100% - 12px);padding:0 6px;margin:-24px 0 8px -6px;background:var(--surface);line-height:1.35;white-space:normal}
+fieldset>.check:first-of-type{clear:both}
+.chips{display:grid;grid-template-columns:repeat(3,1fr)}
+.chip{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.25}
+.readiness{display:grid;grid-template-columns:1fr 110px;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:13px;margin-bottom:14px}
+.readiness-next{margin:4px 0 0;font-size:14px;font-weight:700;color:var(--accent-dark)}
+.readiness-bar{height:8px;background:var(--line);overflow:hidden}
+.readiness-bar i{display:block;height:100%;background:var(--accent);transition:width .25s ease}
+.topnav button,.topnav a{min-height:44px}
+@media(max-width:760px){
+  .chips{grid-template-columns:1fr 1fr}
+  .chips .chip:last-child{grid-column:1/-1}
+  .readiness{grid-template-columns:1fr}
+  .readiness-bar{width:100%}
+  .topnav button,.topnav a{display:flex;align-items:center;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.readiness-bar i{transition:none}}
