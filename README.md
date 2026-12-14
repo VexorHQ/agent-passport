@@ -36,8 +36,12 @@ model confuses possession of data with permission to act.
 - Reusable passport with optional display name, public wallet, and region.
 - Agent templates, scoped actions, 7/30/90-day expiry, renewal, revocation,
   calendar reminder, and disclosure preview.
-- Policy simulator that fails closed for revoked, expired, or out-of-scope
-  actions.
+- Live permission summary (who delegates, which agent, allowed, expiry, never)
+  with broad/long-mandate warnings before activation.
+- Task templates that state their outcome and limits before you customize.
+- Explainable policy simulator: pass/fail breakdown for mandate, revocation,
+  expiry, scope, and never-grantable asset transfers. Fails closed.
+- Shareable outcome card: aggregate repeat-use counts and boundaries only.
 - Guided activation path (passport → mandate → policy test → check-in →
   anonymous receipt) with persisted progress and a Today view: active
   mandates, soonest expiry, and the next eligible program (24-hour duplicate

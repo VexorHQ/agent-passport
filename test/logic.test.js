@@ -233,3 +233,23 @@ console.log("PRD v2 tests passed");
   assert.strictEqual(s.programs[0].channel,"telegram","sanitize program template channel");
   console.log("v2.6 tests passed");
 })();
+
+// v2.7 JarvisAI-ranked: permission summary, explainable policy, outcome card
+(function(){
+  var now=Date.now();
+  var s=L.permissionSummary({who:"Alex",agent:"Program Checker",actions:["eligibility-check","transfer-assets"],days:90},now);
+  assert.deepStrictEqual(s.allowed,["Check program eligibility"],"summary excludes transfer-assets");
+  assert(s.warnings.some(function(w){return /90 days/.test(w);}),"summary warns long mandate");
+  assert.strictEqual(L.permissionSummary({actions:[]}).warnings.length>=1,true,"summary warns empty scope");
+  assert(L.TEMPLATES.checker.outcome.includes("Cannot"),"template outcome explains limits");
+  var g=L.makeGrant({agent:"A",actions:["task-verify"],days:30},now);
+  var ok=L.policyBreakdown(g,"task-verify",now);
+  assert(ok.allowed&&ok.checks.every(function(c){return c.pass;}),"policy breakdown all pass");
+  var bad=L.policyBreakdown(g,"transfer-assets",now);
+  assert(!bad.allowed&&bad.checks.filter(function(c){return !c.pass;}).length===2,"transfer fails scope + never-grantable");
+  var rev=L.policyBreakdown(Object.assign({},g,{revoked:true}),"task-verify",now);
+  assert(!rev.allowed&&rev.checks[1].pass===false,"revoked breakdown");
+  var card=L.outcomeCardText({events:[{type:"passport",at:now},{type:"checkin",at:now,detail:"P"},{type:"outcome",at:now,detail:"smooth:P"}]},"https://example.com/?ref=AP-ABC123");
+  assert(card.includes("check-ins")&&card.includes("No reward promised")&&!card.includes("passport:local"),"outcome card aggregate, no identity");
+  console.log("v2.7 tests passed");
+})();

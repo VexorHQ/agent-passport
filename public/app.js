@@ -111,6 +111,8 @@ document.querySelectorAll("[data-template]").forEach(function (b) {
     $("agentName").value = t.agent;
     document.querySelectorAll(".act").forEach(function (c) { c.checked = t.actions.indexOf(c.value) >= 0; });
     document.querySelectorAll("[data-template]").forEach(function (x) { x.classList.toggle("on", x === b); });
+    $("templateOutcome").textContent = t.outcome || "";
+    renderPermSummary();
   });
 });
 document.querySelectorAll("[data-campaign]").forEach(function (b) {
@@ -283,9 +285,9 @@ $("verifyFile").addEventListener("change", function () {
 });
 $("launchKitBtn").addEventListener("click", function () { var d = eventData(); if (d) download("agent-passport-launch-kit.md", L.launchKit(d.name, d.link, lang), "text/markdown"); });
 $("policyBtn").addEventListener("click", function () {
-  var r = L.policyCheck(state.grant, $("policyAction").value);
+  var r = L.policyBreakdown(state.grant, $("policyAction").value);
   state.policyTestedAt=Date.now(); save(); render();
-  $("policyOut").innerHTML = "<p class='" + (r.allowed ? "ok" : "warn") + "'><b>" + (r.allowed ? "Allowed." : "Blocked.") + "</b> " + esc(r.reason) + "</p>";
+  $("policyOut").innerHTML = "<p class='" + (r.allowed ? "ok" : "warn") + "'><b>" + (r.allowed ? "Allowed." : "Blocked.") + "</b> " + esc(r.reason) + "</p><ul class='checks'>" + r.checks.map(function(c){return "<li class='"+(c.pass?"pass":"fail")+"'><span>"+(c.pass?"Pass":"Fail")+"</span><b>"+esc(c.label)+"</b> — "+esc(c.detail)+"</li>";}).join("") + "</ul><p class='sub'>" + esc(r.note) + "</p>";
 });
 $("receiptBtn").addEventListener("click", downloadReceipt);
 $("receiptFile").addEventListener("change", function () {
@@ -360,6 +362,21 @@ $("signinVerifyBtn").addEventListener("click",async function(){
 });
 $("signOutBtn").addEventListener("click",function(){if(state.account)state.account.verifiedAt=null;pendingSignin=null;pendingSignup=null;save();render();showView("signin");});
 $("programBtn").addEventListener("click",function(){var name=$("eventName").value.trim().slice(0,60);if(!name){$("dashboardOut").innerHTML="<p class='warn'>Enter a program name in Organizer mode first.</p>";return;}state.programs=state.programs||[];if(!state.programs.some(function(pr){return pr.slug===L.programSlug(name);}))state.programs.push({name:name,slug:L.programSlug(name),purpose:$("programPurpose").value.trim().slice(0,160),channel:$("eventSrc").value,days:Number($("expiryDays").value)||30,scopes:Array.prototype.map.call(document.querySelectorAll(".act:checked"),function(c){return c.value;}),createdAt:Date.now()});save();render();});
+function renderPermSummary(){
+  var el=$("permSummary"); if(!el) return;
+  var actions=Array.prototype.map.call(document.querySelectorAll(".act:checked"),function(c){return c.value;});
+  var s=L.permissionSummary({who:state.account?state.account.name:"You",agent:$("agentName").value,actions:actions,days:Number($("expiryDays").value)});
+  el.innerHTML="<p class='status-label'>What you are authorizing</p><dl class='perm-grid'>"
+    +"<div><dt>Who delegates</dt><dd>"+esc(s.who)+"</dd></div>"
+    +"<div><dt>Which agent</dt><dd>"+esc(s.agent)+"</dd></div>"
+    +"<div><dt>Allowed</dt><dd>"+(s.allowed.length?s.allowed.map(esc).join("<br>"):"Nothing yet — select an action")+"</dd></div>"
+    +"<div><dt>Expires</dt><dd>"+esc(s.expiresAt)+" ("+s.days+" days) · revocable any time</dd></div>"
+    +"<div><dt>Never</dt><dd>"+s.never.map(esc).join("<br>")+"</dd></div></dl>"
+    +(s.warnings.length?"<p class='perm-warn'>"+s.warnings.map(esc).join(" ")+"</p>":"");
+}
+["agentName","expiryDays"].forEach(function(id){$(id).addEventListener("input",renderPermSummary);$(id).addEventListener("change",renderPermSummary);});
+document.querySelectorAll(".act").forEach(function(c){c.addEventListener("change",renderPermSummary);});
+$("outcomeCardBtn").addEventListener("click",function(){copyText(L.outcomeCardText(state,cleanUrl(true)),"Outcome card");$("verifyOut").innerHTML="<p class='ok'>Shareable outcome card copied — counts and boundaries only, no identity, no secrets.</p>";});
 function render() {
   syncAuthUI();
   var f = L.funnel2(state.events);
@@ -413,6 +430,7 @@ function render() {
     $("consent").checked = true; }
   } else $("passportOut").innerHTML = "";
 
+  renderPermSummary();
   var d = L.disclosure(state.passport, state.grant);
   $("disclosure").innerHTML = "<h3>What a program may see</h3><p>" + d.shared.map(esc).join(" · ") + "</p><h3>Never shared</h3><p>" + d.never.map(esc).join(" · ") + "</p>";
 
