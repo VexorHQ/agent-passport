@@ -35,14 +35,27 @@ function syncAuthUI(){
   document.querySelectorAll(".auth-only").forEach(function(el){el.classList.toggle("hidden",!a);});
   document.querySelectorAll(".guest-only").forEach(function(el){el.classList.toggle("hidden",a);});
 }
+var authTab="signin";
+function setAuthTab(tab){
+  authTab=tab==="signup"?"signup":"signin";
+  $("signinForm").classList.toggle("hidden",authTab!=="signin");
+  $("signupForm").classList.toggle("hidden",authTab!=="signup");
+  document.querySelectorAll("[data-authtab]").forEach(function(b){
+    var on=b.getAttribute("data-authtab")===authTab;
+    b.classList.toggle("active",on); b.setAttribute("aria-selected",on?"true":"false");
+  });
+}
+document.querySelectorAll("[data-authtab]").forEach(function(b){b.addEventListener("click",function(){setAuthTab(b.getAttribute("data-authtab"));});});
 function showView(v){
-  // Guest gate: every page except Sign in / Sign up requires an account session.
-  if(!isAuthed()&&v!=="signin"&&v!=="signup") v="signin";
-  if(isAuthed()&&(v==="signin"||v==="signup")) v=state.passport?"mandate":"passport";
+  // Sign in + sign up share one page with tabs.
+  if(v==="signin"||v==="signup"){ setAuthTab(v); v="auth"; }
+  // Guest gate: every page except the auth page requires an account session.
+  if(!isAuthed()&&v!=="auth") { setAuthTab("signin"); v="auth"; }
+  if(isAuthed()&&v==="auth") v=state.passport?"mandate":"passport";
   syncAuthUI();
   currentView=v;
   document.querySelectorAll("[data-panel]").forEach(function(p){p.classList.toggle("hidden",p.getAttribute("data-panel")!==v);});
-  document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-view")===v);});
+  document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-view")===v||(v==="auth"&&b.getAttribute("data-view")==="signin"));});
   var panel=document.querySelector('[data-panel="'+v+'"]');
   if(panel) panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -258,12 +271,12 @@ function previewCode(email,inboxId){
 async function requestCode(email,purpose,inboxId,outId){
   try{
     var r=await fetch("/api/send-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email,purpose:purpose})});
-    var data=await r.json().catch(function(){return {};});
-    if(r.ok&&data.token){
+    var data=null; try{ data=await r.json(); }catch(e){}
+    if(r.ok&&data&&data.token){
       $(inboxId).innerHTML="<div class='card'><span class='tag'>EMAIL SENT</span><p>A one-time code was sent to <b>"+esc(email)+"</b>. Enter it below — it expires in 10 minutes. Check spam if it does not arrive.</p></div>";
       return {token:data.token};
     }
-    if(r.status===503||r.status===404) return previewCode(email,inboxId);
+    if(!data||r.status===503||r.status===404||r.status===405||r.status===501) return previewCode(email,inboxId);
     $(outId).innerHTML="<p class='warn'>"+esc(data.error||"Could not send the code. Try again.")+"</p>";
     return null;
   }catch(e){ return previewCode(email,inboxId); }

@@ -50,6 +50,12 @@ h1{font-size:clamp(30px,4.6vw,46px);line-height:1.05;letter-spacing:-.03em;margi
 .benefits span{display:block;font-size:13px;font-weight:600;color:var(--muted);padding:8px 2px;border-bottom:1px solid var(--line)}
 .benefits span:before{content:"— ";color:var(--accent);font-weight:800}
 
+/* Auth tabs: sign in + sign up on one page */
+.authtabs{display:flex;gap:0;border:1px solid var(--line-strong);margin:0 0 20px}
+.authtabs button{flex:1;appearance:none;border:0;background:var(--surface-2);font:inherit;font-size:15px;font-weight:700;color:var(--muted);padding:13px;cursor:pointer}
+.authtabs button+button{border-left:1px solid var(--line-strong)}
+.authtabs button.active{background:var(--accent);color:#fff}
+
 /* Guest gate: other pages appear only after sign up / sign in */
 body.guest .layout{grid-template-columns:minmax(0,720px);justify-content:center}
 
