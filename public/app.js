@@ -5,6 +5,8 @@ var state = load();
 var lang = localStorage.getItem(KEY + "-lang") || "id";
 var incomingRef = L.parseRef(location.search);
 var demoMode = L.parseDemo(location.search);
+var incomingCampaign = L.parseCampaign(location.search);
+var incomingSrc = L.parseSrc(location.search);
 var formFilled = false;
 function load() {
   try {
@@ -176,6 +178,14 @@ function download(name, text, type) {
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
 }
 
+$("eventLinkBtn").addEventListener("click", function () {
+  var name = $("eventName").value.trim().slice(0, 60) || $("campaign").value.trim().slice(0, 60);
+  if (!name) { $("eventOut").textContent = "Isi nama acara dulu."; return; }
+  var link = L.eventLink(location.origin, location.pathname, name, state.passport ? L.refCode(state.passport.id) : "", "event");
+  copyText(link, "Link acara");
+  $("eventOut").textContent = link;
+});
+$("proofBtn").addEventListener("click", function () { copyText(L.proofSummary(state.events), "Bukti pemakaian"); });
 function render() {
   var f = L.funnel2(state.events);
   var ns = L.nextStep(state);
@@ -195,7 +205,7 @@ function render() {
   $("funnel").innerHTML = ["visits", "passports", "grants", "checkins", "revokes"].map(function (k) {
     var max = Math.max(1, f.visits);
     return "<div class='frow'><span>" + k + "</span><div class='bar'><i style='width:" + Math.round((f[k] / max) * 100) + "%'></i></div><b>" + f[k] + "</b></div>";
-  }).join("") + "<p class='sub'>Completion " + f.completionPct + "% · return " + f.returnPct + "% · campaign " + f.campaigns + " · hari aktif " + f.activeDays + " · kunjungan referral " + f.referralVisits + " · aktivasi " + L.activation(state.events).pct + "%" + (L.activation(state.events).minutesToCheckin == null ? "" : " · check-in pertama setelah " + L.activation(state.events).minutesToCheckin + " menit") + "</p>";
+  }).join("") + "<p class='sub'>Completion " + f.completionPct + "% · return " + f.returnPct + "% · campaign " + f.campaigns + " · hari aktif " + f.activeDays + " · kunjungan referral " + f.referralVisits + " · aktivasi " + L.activation(state.events).pct + "%" + (L.activation(state.events).minutesToCheckin == null ? "" : " · check-in pertama setelah " + L.activation(state.events).minutesToCheckin + " menit") + " · sumber " + esc(Object.keys(L.sourceCounts(state.events)).map(function(k){return k+" "+L.sourceCounts(state.events)[k];}).join(", ") || "direct") + "</p>";
 
   if (state.passport) {
     $("passportOut").innerHTML = "<div class='card'><span class='tag'>PASSPORT LOKAL</span><code>" + esc(state.passport.id) + "</code>" +
@@ -234,8 +244,10 @@ function render() {
 applyLang();
 if (!sessionStorage.getItem(KEY + "-visited")) {
   sessionStorage.setItem(KEY + "-visited", "1");
-  state.events.push({ type: "visit", at: Date.now(), detail: incomingRef ? "ref:" + incomingRef : (document.referrer ? "referral" : "direct") });
+  state.events.push({ type: "visit", at: Date.now(), detail: incomingSrc ? "src:" + incomingSrc : (incomingRef ? "ref:" + incomingRef : (document.referrer ? "referral" : "direct")) });
   save();
 }
 if (demoMode && !state.passport) { $("displayName").value = "Demo Hunter"; $("campaign").value = "Free mint minggu ini"; }
+if (incomingCampaign) { $("campaign").value = incomingCampaign; $("eventName").value = incomingCampaign; }
 render();
+showStep(L.nextStep(state));

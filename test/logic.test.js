@@ -85,4 +85,15 @@ t("activation + demo parse", () => {
   assert.strictEqual(L.parseDemo("?demo=1&ref=AP-ABC123"), true);
   assert.strictEqual(L.parseDemo("?demo=0"), false);
 });
+t("deep link campaign/src + event link", () => {
+  assert.strictEqual(L.parseCampaign("?c=Free%20mint+Sabtu&src=TG"), "Free mint Sabtu");
+  assert.strictEqual(L.parseSrc("?src=Telegram!"), "telegram");
+  assert.strictEqual(L.parseCampaign("?c=%3Cscript%3E"), "script");
+  assert.ok(L.eventLink("https://x.io","/p/","A B","AP-ABC123","event").includes("c=A%20B&ref=AP-ABC123&src=event"));
+});
+t("source counts + proof summary honest", () => {
+  const ev=[{type:"visit",detail:"src:tg"},{type:"visit",detail:"ref:AP-ABC123"},{type:"passport"},{type:"checkin",detail:"A",at:0}];
+  assert.deepStrictEqual(L.sourceCounts(ev), {tg:1, referral:1});
+  assert.ok(L.proofSummary(ev).includes("bukan DID resmi"));
+});
 console.log(n + "/" + n + " tests passed");

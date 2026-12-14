@@ -12,7 +12,7 @@
 <header class="top">
   <a class="brand" href="#"><img src="logo.svg" alt="" width="34" height="34"><span>Agent<strong>Passport</strong><small>DELEGATED · PRIVATE · REVOCABLE</small></span></a>
   <div class="top-actions">
-    <span class="badge" id="t3Status">v1.2.0 · T3: belum terhubung</span>
+    <span class="badge" id="t3Status">v1.3.0 · T3: belum terhubung</span>
     <button class="btn ghost slim" id="langBtn" type="button">EN</button>
   </div>
 </header>
@@ -93,6 +93,11 @@
     <label><span data-i="campaign">Nama campaign / tugas</span><input id="campaign" maxlength="60" placeholder="mis. Free mint minggu ini"></label>
     <button class="btn primary wide" id="checkinBtn" type="button" data-i="checkin">Check-in dengan passport</button>
     <div id="checkinOut" class="out" aria-live="polite"></div>
+    <h3>Mode organizer</h3>
+    <p class="sub">Buat link acara: peserta membuka link, campaign terisi otomatis, passport mereka sendiri yang dipakai. Rekap unik resmi tetap dari Terminal 3.</p>
+    <label><span>Nama acara / campaign</span><input id="eventName" maxlength="60" placeholder="mis. Sesi free mint Sabtu"></label>
+    <div class="row wrap"><button class="btn secondary slim" id="eventLinkBtn" type="button">Copy link acara</button><button class="btn ghost slim" id="proofBtn" type="button">Copy bukti pemakaian</button></div>
+    <p class="sub" id="eventOut" aria-live="polite"></p>
     <h3 data-i="activity">Aktivitas</h3>
     <ul class="activity" id="activity"></ul>
   </section>
