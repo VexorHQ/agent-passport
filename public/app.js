@@ -4,6 +4,7 @@ var KEY = "agent-passport-v1";
 var state = load();
 var lang = localStorage.getItem(KEY + "-lang") || "id";
 var incomingRef = L.parseRef(location.search);
+var demoMode = L.parseDemo(location.search);
 var formFilled = false;
 function load() {
   try {
@@ -12,13 +13,18 @@ function load() {
   } catch (e) {}
   return { passport: null, grant: null, events: [] };
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
-function ev(type, detail) { state.events.push({ type: type, at: Date.now(), detail: detail || "" }); save(); render(); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function ev(type, detail) { state.events.push({ type: type, at: Date.now(), detail: detail || "" }); if (state.events.length > 500) state.events = state.events.slice(-500); save(); render(); }
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
 var I18N = {
-  en: { kicker: "For free-mint & airdrop communities", h1: "Agents may act. Your private data stays closed.", lead: "Create a passport once, grant an agent limited permission for task checks, verification and claim reminders. Email and private data are not shared with campaigns.", cta1: "Create passport", cta2: "How it works", honest: "No airdrop or reward is promised. This is a permission & privacy tool, not an eligibility guarantee.", s1: "Passport", s2: "Agent permission", s3: "Use again", s2b: "Permission", howB: "How" }
+  en: { kicker: "For free-mint & airdrop communities", h1: "Agents may act. Your private data stays closed.", lead: "Create a passport once, grant an agent limited permission for task checks, verification and claim reminders. Email and private data are not shared with campaigns.", cta1: "Create passport", cta2: "How it works", honest: "No airdrop or reward is promised. This is a permission & privacy tool, not an eligibility guarantee.", s1: "Passport", s2: "Agent permission", s3: "Use again", s2b: "Permission", howB: "How",
+  p1t: "1 · Create passport", p1s: "Everything is optional except consent. Never enter a seed phrase, private key, password or ID document — they are never asked for.", name: "Display name (optional)", wallet: "Public wallet address (optional)", share: "What campaigns may see", shareName: "Display name", shareWallet: "Public wallet address", shareRegion: "Country: Indonesia", consent: "I understand this passport does not guarantee any airdrop/reward, and I can revoke permission at any time.", create: "Create passport on this device",
+  p2t: "2 · Grant an agent limited permission", p2s: "The agent may only do what you tick, until the expiry date. Revoke any time.", agentName: "Agent name", actions: "Allowed actions", a1: "Check campaign eligibility", a2: "Verify completed tasks", a3: "Claim reminders", a4: "Share the fields selected in step 1", expiry: "Permission lasts (days)", grant: "Activate permission", revoke: "Revoke",
+  p3t: "3 · Use again — campaign check-in", p3s: "The same passport is reused. Check-ins record real usage in the traction dashboard.", campaign: "Campaign / task name", checkin: "Check in with passport", activity: "Activity",
+  howT: "How it works & Terminal 3", how1: "Passport = agent identity (did:t3n after Terminal 3 activation), not a new wallet.", how2: "Permission is delegated per action and expires — not free access.", how3: "Sensitive data is processed in a Terminal 3 TEE contract; campaigns only receive fields you select.", how4: "Honest current status: local mode. T3 connects after a developer API key is claimed and the server adapter is enabled.", wipe: "Delete all data",
+  dashS: "Adoption evidence for judging: this device's local funnel. Official unique-DID numbers come from Terminal 3 credits after activation — never invented here." }
 };
 function applyLang() {
   document.documentElement.lang = lang;
@@ -113,6 +119,7 @@ document.addEventListener("click", function (e) {
   if (act === "copy-invite") copyText(location.origin + location.pathname + "?ref=" + L.refCode(state.passport.id), "Link undangan");
   if (act === "renew" && state.grant) { state.grant.expiresAt = Date.now() + 30 * 86400000; state.grant.revoked = false; save(); ev("grant", state.grant.agent + " (renew)"); }
   if (act === "card") downloadCard();
+  if (act === "ics" && state.grant) download("agent-passport-reminder.ics", L.icsReminder(state.grant, state.passport.id), "text/calendar");
 });
 function downloadCard() {
   var c = document.createElement("canvas"); c.width = 1080; c.height = 620;
@@ -150,13 +157,16 @@ $("exportBtn").addEventListener("click", function () {
   download("agent-passport.json", JSON.stringify(state, null, 2), "application/json");
 });
 $("exportCsv").addEventListener("click", function () {
-  var f = L.funnel(state.events);
-  download("traction-funnel.csv", "metric,value\nvisits," + f.visits + "\npassports," + f.passports + "\ngrants," + f.grants + "\ncheckins," + f.checkins + "\nrevokes," + f.revokes + "\ncompletion_pct," + f.completionPct + "\nreturn_pct," + f.returnPct + "\n", "text/csv");
+  var f = L.funnel2(state.events), act = L.activation(state.events);
+  download("traction-funnel.csv", "metric,value\nvisits," + f.visits + "\npassports," + f.passports + "\ngrants," + f.grants + "\ncheckins," + f.checkins + "\nrevokes," + f.revokes + "\ncampaigns," + f.campaigns + "\nactive_days," + f.activeDays + "\nreferral_visits," + f.referralVisits + "\ncompletion_pct," + f.completionPct + "\nreturn_pct," + f.returnPct + "\nactivation_pct," + act.pct + "\nminutes_to_first_checkin," + (act.minutesToCheckin == null ? "" : act.minutesToCheckin) + "\n", "text/csv");
 });
 $("wipeBtn").addEventListener("click", function () {
   if (!confirm("Hapus passport, izin, dan aktivitas dari perangkat ini?")) return;
   localStorage.removeItem(KEY);
   state = { passport: null, grant: null, events: [] };
+  formFilled = false;
+  ["displayName", "wallet", "campaign"].forEach(function (id) { $(id).value = ""; });
+  $("consent").checked = false;
   render(); showStep(1);
 });
 function download(name, text, type) {
@@ -172,6 +182,10 @@ function render() {
   $("nextStrip").innerHTML = ns === 1 ? "<b>Langkah berikutnya:</b> buat passport (30 detik, tanpa email)." :
     ns === 2 ? "<b>Langkah berikutnya:</b> aktifkan izin agent terbatas di langkah 2." :
     "<b>Siap dipakai lagi:</b> check-in campaign di langkah 3, lalu undang teman dengan kode " + L.refCode(state.passport.id) + ".";
+  if (demoMode) { $("demoBanner").classList.remove("hidden"); $("demoBanner").textContent = "Mode demo: data contoh sintetis, bukan pengguna nyata. Buat passportmu sendiri untuk mulai — tidak ada janji reward."; }
+  var ex = L.expiryInfo(state.grant);
+  if (ex.level === "expiring") $("nextStrip").innerHTML = "<b>Izin segera kedaluwarsa:</b> " + esc(state.grant.agent) + " tersisa " + ex.days + " hari. Perpanjang, cabut, atau unduh pengingat kalender di langkah 2.";
+  else if (ex.level === "expired") $("nextStrip").innerHTML = "<b>Izin kedaluwarsa:</b> aktifkan lagi di langkah 2 agar agent bisa bertindak.";
   if (incomingRef) { $("refBanner").classList.remove("hidden"); $("refBanner").textContent = "Kamu diundang lewat kode " + incomingRef + ". Buat passport untuk mulai — tidak ada janji reward."; }
   $("stats").innerHTML =
     "<div><b>" + f.passports + "</b><span>passport</span></div>" +
@@ -181,7 +195,7 @@ function render() {
   $("funnel").innerHTML = ["visits", "passports", "grants", "checkins", "revokes"].map(function (k) {
     var max = Math.max(1, f.visits);
     return "<div class='frow'><span>" + k + "</span><div class='bar'><i style='width:" + Math.round((f[k] / max) * 100) + "%'></i></div><b>" + f[k] + "</b></div>";
-  }).join("") + "<p class='sub'>Completion " + f.completionPct + "% · return " + f.returnPct + "%</p>";
+  }).join("") + "<p class='sub'>Completion " + f.completionPct + "% · return " + f.returnPct + "% · campaign " + f.campaigns + " · hari aktif " + f.activeDays + " · kunjungan referral " + f.referralVisits + " · aktivasi " + L.activation(state.events).pct + "%" + (L.activation(state.events).minutesToCheckin == null ? "" : " · check-in pertama setelah " + L.activation(state.events).minutesToCheckin + " menit") + "</p>";
 
   if (state.passport) {
     $("passportOut").innerHTML = "<div class='card'><span class='tag'>PASSPORT LOKAL</span><code>" + esc(state.passport.id) + "</code>" +
@@ -207,7 +221,8 @@ function render() {
     $("grantOut").innerHTML = "<div class='card'><span class='tag " + (active ? "on" : "off") + "'>" + (active ? "IZIN AKTIF" : "IZIN TIDAK AKTIF") + "</span>" +
       "<p><b>" + esc(state.grant.agent) + "</b> · " + state.grant.actions.map(esc).join(", ") + "</p>" +
       "<p class='sub'>Berlaku sampai " + new Date(state.grant.expiresAt).toLocaleDateString("id-ID") + " (" + L.daysLeft(state.grant) + " hari lagi)" + (state.grant.revoked ? " · sudah dicabut" : "") + "</p>" +
-      "<div class='row'><button type='button' class='btn secondary slim' data-act='renew'>Perpanjang 30 hari</button></div></div>";
+      "<div class='row wrap'><button type='button' class='btn secondary slim' data-act='renew'>Perpanjang 30 hari</button>" +
+      "<button type='button' class='btn ghost slim' data-act='ics'>Pengingat kalender (.ics)</button></div></div>";
   } else $("grantOut").innerHTML = "";
 
   var acts = state.events.slice(-12).reverse();
@@ -222,4 +237,5 @@ if (!sessionStorage.getItem(KEY + "-visited")) {
   state.events.push({ type: "visit", at: Date.now(), detail: incomingRef ? "ref:" + incomingRef : (document.referrer ? "referral" : "direct") });
   save();
 }
+if (demoMode && !state.passport) { $("displayName").value = "Demo Hunter"; $("campaign").value = "Free mint minggu ini"; }
 render();

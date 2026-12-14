@@ -27,7 +27,12 @@ person exposing private data.
    stays real usage, not spam.
 7. **Agent templates + campaign quick-picks** — one-tap presets, next-step
    strip, grant countdown/renew, backup import (validated, 1 MB cap).
-8. **Share kit** — ready-to-post X and Telegram copy (tagging @terminal3io),
+8. **Expiry reminder + activation metrics** — warning strip when a grant
+   expires within 7 days, downloadable calendar `.ics` reminder, funnel now
+   reports campaigns / active days / referral visits / activation % / minutes
+   to first check-in (CSV too). `?demo=1` opens a labelled synthetic demo
+   (prefilled sample, no passport auto-created, never counted as a user).
+9. **Share kit** — ready-to-post X and Telegram copy (tagging @terminal3io),
    with an explicit no-reward-promise disclaimer.
 
 **Honesty / status**
@@ -44,7 +49,7 @@ person exposing private data.
 **Run**
 ```bash
 python3 -m http.server 8791 --directory public
-node test/logic.test.js   # 10/10
+node test/logic.test.js   # 13/13
 ```
 
 **Traction plan (grant criteria: traction 80%, visibility 20%)**

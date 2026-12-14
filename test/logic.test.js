@@ -65,4 +65,24 @@ t("sanitize preserves revoked grant, drops unknown events", () => {
   assert.strictEqual(s.events.length, 1);
   assert.strictEqual(s.events[0].detail.length, 80);
 });
+t("expiry info levels", () => {
+  const g = L.makeGrant({ agent: "A", actions: ["task-verify"], days: 7 }, 0);
+  assert.strictEqual(L.expiryInfo(g, 0).level, "expiring");
+  assert.strictEqual(L.expiryInfo(g, g.expiresAt + 1).level, "expired");
+  g.revoked = true; assert.strictEqual(L.expiryInfo(g, 0).level, "revoked");
+  assert.strictEqual(L.expiryInfo(null).level, "none");
+});
+t("ics reminder escaped + valid", () => {
+  const g = L.makeGrant({ agent: "A;B,C", actions: ["task-verify"], days: 30 });
+  const ics = L.icsReminder(g, "passport:local:x");
+  assert.ok(ics.startsWith("BEGIN:VCALENDAR") && ics.includes("A\\;B\\,C") && ics.includes("DTSTART:"));
+  assert.strictEqual(L.icsReminder(null), "");
+});
+t("activation + demo parse", () => {
+  const a = L.activation([{type:"visit",at:0},{type:"passport",at:60000},{type:"grant",at:120000},{type:"checkin",at:300000}]);
+  assert.deepStrictEqual([a.pct, a.minutesToCheckin], [100, 5]);
+  assert.strictEqual(L.activation([]).minutesToCheckin, null);
+  assert.strictEqual(L.parseDemo("?demo=1&ref=AP-ABC123"), true);
+  assert.strictEqual(L.parseDemo("?demo=0"), false);
+});
 console.log(n + "/" + n + " tests passed");
