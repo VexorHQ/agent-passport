@@ -42,6 +42,9 @@ model confuses possession of data with permission to act.
 - Explainable policy simulator: pass/fail breakdown for mandate, revocation,
   expiry, scope, and never-grantable asset transfers. Fails closed.
 - Shareable outcome card: aggregate repeat-use counts and boundaries only.
+- Staged Activity workspace (Today → check-in → claim → organizer → history),
+  sequential activation states (done / next / recorded / locked), and a
+  minimum-scale traction funnel so one early user never renders as full.
 - Guided activation path (passport → mandate → policy test → check-in →
   anonymous receipt) with persisted progress and a Today view: active
   mandates, soonest expiry, and the next eligible program (24-hour duplicate

@@ -261,3 +261,15 @@ console.log("PRD v2 tests passed");
   assert.strictEqual(L.activityNext("unknown").label,"Continue");
   console.log("v2.8 tests passed");
 })();
+
+// v2.9 visual audit: sequential activation + honest funnel scale
+(function(){
+  var now=Date.now();
+  var ap=L.activationPath({passport:{id:"passport:local:0123456789abcdef"},grant:null,events:[{type:"checkin",at:now,detail:"P"}]});
+  assert.deepStrictEqual(ap.steps.map(function(x){return x.status;}),["done","next","locked","recorded","locked"],"activation sequential states");
+  assert.strictEqual(L.funnelBar(0,5),0,"funnel zero empty");
+  assert.strictEqual(L.funnelBar(1,5),20,"one early user is not a full bar");
+  assert.strictEqual(L.funnelBar(1,1),20,"funnel minimum scale 5");
+  assert.strictEqual(L.funnelBar(50,10),100,"funnel capped");
+  console.log("v2.9 tests passed");
+})();
