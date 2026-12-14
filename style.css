@@ -219,3 +219,28 @@ body.authed .status-panel{padding:16px 20px 12px}
   body.authed .status-panel{padding:12px 16px 8px}
   .act-next{display:inline-block;margin:4px 0 0}
 }
+
+/* v2.9 visual audit: work above fold, staged activity, honest funnel */
+.apath li.next{color:var(--ink);font-weight:700}
+.apath li.next span{background:var(--ink);color:#fff}
+.apath li.locked{opacity:.55}
+.apath li.recorded span{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.funnel-scale{font-size:12px;margin:6px 0 0}
+.mandate-actions{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 0 4px;z-index:5}
+.stage-nav{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}
+.stage-nav a{font-size:12.5px;font-weight:700;color:var(--accent-dark);background:var(--accent-soft);border:1px solid var(--line);padding:6px 10px;text-decoration:none}
+.stage-h{display:flex;gap:9px;align-items:center;scroll-margin-top:130px}
+.stage-h span,.stage-fold summary span{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-size:12px;font-weight:800}
+.stage-fold{border-top:1px solid var(--line);margin-top:22px;padding-top:14px;scroll-margin-top:130px}
+.stage-fold summary{cursor:pointer;font-size:15px;font-weight:750;display:flex;gap:9px;align-items:center;list-style:none}
+.stage-fold summary::-webkit-details-marker{display:none}
+.stage-fold summary:after{content:"+";margin-left:auto;color:var(--accent);font-weight:800}
+.stage-fold[open] summary:after{content:"\2212"}
+@media(max-width:760px){
+  body.authed .intro-main{display:none}
+  body.authed .intro{grid-template-columns:1fr}
+  body.authed .status-panel{border-top:0}
+  body.authed .apath li.done,body.authed .apath li.locked,body.authed .apath li.recorded{display:none}
+  body.authed .stats div{padding:8px 2px}
+  .stage-h,.stage-fold{scroll-margin-top:150px}
+}
