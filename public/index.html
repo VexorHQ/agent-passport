@@ -1,162 +1,162 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Agent Passport — izin agent tanpa membuka data pribadi</title>
-<meta name="description" content="Buat passport agent: beri izin terbatas ke AI agent untuk cek tugas dan pengingat klaim, tanpa membagikan email atau data pribadi. Powered by Terminal 3 design.">
-<link rel="stylesheet" href="style.css?v=1.8.0">
+<title>Agent Passport — delegated authorization for AI agents</title>
+<meta name="description" content="A reusable passport and mandate layer for AI agents: scoped permission, selective disclosure, expiry, revocation, and auditable usage evidence — without handing over private data.">
+<link rel="stylesheet" href="style.css?v=1.9.0">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#16181d">
 <meta property="og:title" content="Agent Passport — delegated, private, revocable">
-<meta property="og:description" content="Give an AI agent limited, revocable permission for task checks and claim reminders, without sharing email or private data. No reward promised.">
+<meta property="og:description" content="Scoped mandates, selective disclosure, expiry, revocation, and auditable receipts for AI agents. No reward promised.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://vexorhq.github.io/agent-passport/logo.svg">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://vexorhq.github.io/agent-passport/og.png">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="#"><img src="logo.svg" alt="" width="34" height="34"><span>Agent<strong>Passport</strong><small>DELEGATED · PRIVATE · REVOCABLE</small></span></a>
-  <div class="top-actions">
-    <span class="badge" id="t3Status">v1.8.0 · T3: belum terhubung</span>
-    <button class="btn ghost slim" id="langBtn" type="button">EN</button>
-  </div>
+  <div class="top-actions"><span class="badge" id="t3Status">v1.9.0 · Local mode until T3 activation</span></div>
 </header>
-
 <main class="shell">
-  <aside class="cover">
-  <section class="hero">
-    <p class="kicker" data-i="kicker">Untuk komunitas free mint &amp; airdrop</p>
-    <h1 data-i="h1">Agent boleh bertindak. Data pribadimu tetap tertutup.</h1>
-    <p class="lead" data-i="lead">Buat passport sekali, beri izin terbatas ke agent untuk cek tugas, verifikasi, dan pengingat klaim. Email dan data pribadi tidak dibagikan ke campaign.</p>
-    <div class="hero-cta">
-      <a class="btn primary" href="#buat" data-i="cta1">Buat passport</a>
-      <a class="btn secondary" href="#cara" data-i="cta2">Cara kerja</a>
-    </div>
-    <p class="honest" data-i="honest">Tidak ada janji airdrop atau reward. Passport ini alat izin &amp; privasi, bukan jaminan eligibility.</p>
-    <div class="cover-card" aria-hidden="true"><span class="cover-stamp">T3</span><p class="cover-kind">AGENT PASSPORT</p><p class="cover-name">Delegated permission</p><p class="cover-id">passport:local:••••••••</p><p class="cover-foot">Scoped · Expiring · Revocable</p></div>
-    <div class="benefits"><span>1 passport, banyak campaign</span><span>Izin bisa dicabut</span><span>Tanpa email</span></div>
+  <aside class="cover"><section class="hero">
+    <p class="kicker">Delegated authorization for AI agents</p>
+    <h1>Agents may act. People keep control.</h1>
+    <p class="lead">Agent Passport is the mandate layer between a person, an AI agent, and the programs that agent serves. It records <b>who authorized what, for how long, what may be disclosed, and when permission ends</b> — without turning email, identity documents, or wallet history into the price of participation.</p>
+    <div class="hero-cta"><a class="btn primary" href="#create">Create passport</a><a class="btn secondary" href="#model">Read the model</a></div>
+    <p class="honest">No airdrop, reward, or eligibility is promised. This is authorization and privacy infrastructure, not a points scheme.</p>
+    <div class="cover-card" aria-hidden="true"><span class="cover-stamp">T3</span><p class="cover-kind">AGENT PASSPORT</p><p class="cover-name">Scoped mandate</p><p class="cover-id">passport:local:••••••••</p><p class="cover-foot">Scoped · Expiring · Revocable</p></div>
+    <div class="benefits"><span>One passport, many programs</span><span>Selective disclosure</span><span>Auditable receipts</span><span>No email required</span></div>
     <p class="refbanner hidden" id="eventBanner" aria-live="polite"></p>
     <p class="refbanner hidden" id="refBanner" aria-live="polite"></p>
     <p class="refbanner hidden" id="demoBanner" aria-live="polite"></p>
     <div class="nextstrip" id="nextStrip" aria-live="polite"></div>
-    <div class="stats" id="stats" aria-label="Statistik lokal"></div>
-  </section>
+    <div class="stats" id="stats" aria-label="Local usage statistics"></div>
+  </section></aside>
 
-  </aside>
   <div class="work">
-  <nav class="steps" aria-label="Langkah">
-    <button type="button" class="step active" data-step="1"><span>1</span><b data-i="s1">Passport</b></button>
-    <button type="button" class="step" data-step="2"><span>2</span><b data-i="s2">Izin agent</b></button>
-    <button type="button" class="step" data-step="3"><span>3</span><b data-i="s3">Pakai lagi</b></button>
+  <nav class="steps" aria-label="Steps">
+    <button type="button" class="step active" data-step="1"><span>1</span><b>Passport</b></button>
+    <button type="button" class="step" data-step="2"><span>2</span><b>Agent mandate</b></button>
+    <button type="button" class="step" data-step="3"><span>3</span><b>Use &amp; prove</b></button>
   </nav>
 
-  <section class="panel" id="buat" data-panel="1">
-    <h2 data-i="p1t">1 · Buat passport</h2>
-    <p class="sub" data-i="p1s">Semua opsional kecuali persetujuan. Jangan masukkan seed phrase, private key, password, atau KTP — tidak pernah diminta.</p>
-    <label><span data-i="name">Nama tampilan (opsional)</span><input id="displayName" autocomplete="nickname" maxlength="40" placeholder="mis. Hunter Jakarta"></label>
-    <label><span data-i="wallet">Alamat wallet publik (opsional)</span><input id="wallet" inputmode="text" maxlength="80" placeholder="0x… / alamat publik saja"></label>
-    <fieldset>
-      <legend data-i="share">Yang boleh dilihat campaign</legend>
-      <label class="check"><input type="checkbox" id="shareName"> <span data-i="shareName">Nama tampilan</span></label>
-      <label class="check"><input type="checkbox" id="shareWallet" checked> <span data-i="shareWallet">Alamat wallet publik</span></label>
-      <label class="check"><input type="checkbox" id="shareRegion"> <span data-i="shareRegion">Negara: Indonesia</span></label>
+  <section class="panel" id="create" data-panel="1">
+    <h2>1 · Create a reusable passport</h2>
+    <p class="sub">The passport is a stable authorization identity for agent-mediated participation. Everything is optional except consent. Never enter a seed phrase, private key, password, or government ID — they are never asked for and secret-shaped input is rejected.</p>
+    <label><span>Display name (optional)</span><input id="displayName" autocomplete="nickname" maxlength="40" placeholder="e.g. Alex, community operator"></label>
+    <label><span>Public wallet address (optional)</span><input id="wallet" maxlength="80" placeholder="Public address only"></label>
+    <label><span>Region (optional)</span><input id="region" maxlength="40" placeholder="e.g. Southeast Asia, EU, Global"></label>
+    <fieldset><legend>Fields a program may see if profile sharing is granted</legend>
+      <label class="check"><input type="checkbox" id="shareName"> <span>Display name</span></label>
+      <label class="check"><input type="checkbox" id="shareWallet" checked> <span>Public wallet address</span></label>
+      <label class="check"><input type="checkbox" id="shareRegion"> <span>Region</span></label>
     </fieldset>
-    <label class="check consent"><input type="checkbox" id="consent"> <span data-i="consent">Saya paham passport ini tidak menjamin airdrop/reward, dan saya bisa mencabut izin kapan saja.</span></label>
-    <button class="btn primary wide" id="createBtn" type="button" data-i="create">Buat passport di perangkat ini</button>
+    <label class="check consent"><input type="checkbox" id="consent"> <span>I understand this passport promises no reward or eligibility, and I can revoke an agent mandate at any time.</span></label>
+    <button class="btn primary wide" id="createBtn" type="button">Create passport on this device</button>
     <div id="passportOut" class="out" aria-live="polite"></div>
   </section>
 
   <section class="panel hidden" data-panel="2">
-    <h2 data-i="p2t">2 · Beri izin terbatas ke agent</h2>
-    <p class="sub" data-i="p2s">Agent hanya boleh melakukan yang kamu centang, sampai tanggal kedaluwarsa. Cabut kapan saja.</p>
-    <div class="chips" role="group" aria-label="Template agent">
-      <button type="button" class="chip" data-template="checker">Claim Checker</button>
-      <button type="button" class="chip" data-template="reminder">Pengingat saja</button>
+    <h2>2 · Grant a narrow agent mandate</h2>
+    <p class="sub">A mandate is not account access. It is a bounded instruction: named agent, allowed actions, expiry date, disclosure boundary, and revocation. Anything outside that scope should fail closed.</p>
+    <div class="chips" role="group" aria-label="Agent templates">
+      <button type="button" class="chip" data-template="checker">Program Checker</button>
+      <button type="button" class="chip" data-template="reminder">Reminders Only</button>
       <button type="button" class="chip" data-template="full">Community Agent</button>
     </div>
-    <label><span data-i="agentName">Nama agent</span><input id="agentName" maxlength="40" value="Claim Checker"></label>
-    <fieldset>
-      <legend data-i="actions">Aksi yang diizinkan</legend>
-      <label class="check"><input type="checkbox" class="act" value="eligibility-check" checked> <span data-i="a1">Cek eligibility campaign</span></label>
-      <label class="check"><input type="checkbox" class="act" value="task-verify" checked> <span data-i="a2">Verifikasi tugas selesai</span></label>
-      <label class="check"><input type="checkbox" class="act" value="claim-reminder"> <span data-i="a3">Pengingat klaim</span></label>
-      <label class="check"><input type="checkbox" class="act" value="profile-share"> <span data-i="a4">Bagikan field yang dipilih di langkah 1</span></label>
+    <label><span>Agent name</span><input id="agentName" maxlength="40" value="Program Checker"></label>
+    <fieldset><legend>Allowed actions</legend>
+      <label class="check"><input type="checkbox" class="act" value="eligibility-check" checked> <span>Check program eligibility</span></label>
+      <label class="check"><input type="checkbox" class="act" value="task-verify" checked> <span>Verify completed tasks</span></label>
+      <label class="check"><input type="checkbox" class="act" value="claim-reminder"> <span>Send claim and deadline reminders</span></label>
+      <label class="check"><input type="checkbox" class="act" value="profile-share"> <span>Share only the fields selected in step 1</span></label>
     </fieldset>
-    <label><span data-i="expiry">Izin berlaku (hari)</span>
-      <select id="expiryDays"><option>7</option><option selected>30</option><option>90</option></select></label>
-    <div class="row">
-      <button class="btn primary grow" id="grantBtn" type="button" data-i="grant">Aktifkan izin</button>
-      <button class="btn danger slim" id="revokeBtn" type="button" data-i="revoke">Cabut</button>
-    </div>
+    <label><span>Mandate duration</span><select id="expiryDays"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label>
+    <div class="row"><button class="btn primary grow" id="grantBtn" type="button">Activate mandate</button><button class="btn danger slim" id="revokeBtn" type="button">Revoke</button></div>
     <div id="grantOut" class="out" aria-live="polite"></div>
     <div class="disclosure" id="disclosure"></div>
+    <h3>Policy simulator</h3>
+    <p class="sub">Test the boundary before an agent acts. The simulator applies the same scope, expiry, and revocation rules used by check-in.</p>
+    <label><span>Action to test</span><select id="policyAction"><option value="eligibility-check">Check program eligibility</option><option value="task-verify">Verify completed tasks</option><option value="claim-reminder">Send reminders</option><option value="profile-share">Share selected profile fields</option><option value="transfer-assets">Transfer assets (never grantable here)</option></select></label>
+    <button class="btn secondary slim" id="policyBtn" type="button">Test policy</button>
+    <div id="policyOut" class="out" aria-live="polite"></div>
   </section>
 
   <section class="panel hidden" data-panel="3">
-    <h2 data-i="p3t">3 · Pakai lagi — check-in campaign</h2>
-    <p class="sub" data-i="p3s">Passport yang sama dipakai ulang. Check-in mencatat pemakaian nyata di dashboard traction.</p>
-    <div class="chips" role="group" aria-label="Campaign cepat">
-      <button type="button" class="chip" data-campaign="Free mint minggu ini">Free mint</button>
-      <button type="button" class="chip" data-campaign="Task check komunitas">Task check</button>
-      <button type="button" class="chip" data-campaign="Claim reminder">Claim reminder</button>
+    <h2>3 · Use it again — and prove repeat use</h2>
+    <p class="sub">Traction is not a signup count. The meaningful signal is the same passport returning across sessions and programs, under an active mandate, without duplicate spam.</p>
+    <div class="chips" role="group" aria-label="Program quick picks">
+      <button type="button" class="chip" data-campaign="Community onboarding">Onboarding</button>
+      <button type="button" class="chip" data-campaign="Member program check">Program check</button>
+      <button type="button" class="chip" data-campaign="Deadline reminder">Deadline reminder</button>
     </div>
-    <label><span data-i="campaign">Nama campaign / tugas</span><input id="campaign" maxlength="60" placeholder="mis. Free mint minggu ini"></label>
-    <button class="btn primary wide" id="checkinBtn" type="button" data-i="checkin">Check-in dengan passport</button>
+    <label><span>Program / task name</span><input id="campaign" maxlength="60" placeholder="e.g. Community onboarding"></label>
+    <button class="btn primary wide" id="checkinBtn" type="button">Check in with passport</button>
     <div id="checkinOut" class="out" aria-live="polite"></div>
-    <h3>Bukti klaim (opsional)</h3>
-    <p class="sub">Sudah klaim di Terminal 3 / campaign? Tempel link publik atau referensi transaksi. Ditandai <b>kiriman pengguna, belum terverifikasi</b> sampai aktivasi Terminal 3 — jangan tempel seed/private key.</p>
-    <label><span>Link / referensi klaim publik</span><input id="claimRef" maxlength="200" placeholder="https://… atau tx ref"></label>
-    <button class="btn secondary slim" id="claimRefBtn" type="button">Simpan bukti klaim</button>
+
+    <h3>Claim receipt (optional)</h3>
+    <p class="sub">Attach a public claim link or transaction reference as evidence. It stays labelled <b>user-submitted and unverified</b> until Terminal 3 activation. Never paste a seed phrase or private key.</p>
+    <label><span>Public claim link / reference</span><input id="claimRef" maxlength="200" placeholder="https://… or transaction reference"></label>
+    <button class="btn secondary slim" id="claimRefBtn" type="button">Save claim receipt</button>
     <div id="claimRefOut" class="out" aria-live="polite"></div>
-    <h3>Mode organizer</h3>
-    <p class="sub">Buat link acara: peserta membuka link, campaign terisi otomatis, passport mereka sendiri yang dipakai. Rekap unik resmi tetap dari Terminal 3.</p>
-    <label><span>Nama acara / campaign</span><input id="eventName" maxlength="60" placeholder="mis. Sesi free mint Sabtu"></label>
-    <label><span>Channel distribusi (atribusi sumber)</span><select id="eventSrc"><option value="event">Acara / langsung</option><option value="telegram">Telegram</option><option value="x">X</option><option value="whatsapp">WhatsApp</option><option value="discord">Discord</option></select></label>
-    <div class="row wrap"><button class="btn primary slim" id="eventShareBtn" type="button">Share acara</button><button class="btn secondary slim" id="eventLinkBtn" type="button">Copy link acara</button><button class="btn secondary slim" id="eventCardBtn" type="button">Kartu acara PNG</button><button class="btn ghost slim" id="proofBtn" type="button">Copy bukti pemakaian</button><button class="btn secondary slim" id="launchKitBtn" type="button">Download launch kit</button></div>
-    <div class="row wrap" aria-label="Bagikan acara satu ketuk"><button class="btn ghost slim" data-shareto="telegram" type="button">Share Telegram</button><button class="btn ghost slim" data-shareto="whatsapp" type="button">Share WhatsApp</button><button class="btn ghost slim" data-shareto="x" type="button">Share X</button></div>
-    <p class="sub">Traction sprint: bagikan satu channel per hari, minta peserta check-in dengan passport yang sama di acara berikutnya. Angka resmi DID unik dari Terminal 3 setelah aktivasi.</p>
+
+    <h3>Organizer mode</h3>
+    <p class="sub">Create a source-tagged program link, distribute it through one channel at a time, and collect anonymous traction receipts from participants. Receipts contain aggregate counts only — no name, wallet, email, or passport ID.</p>
+    <label><span>Program name</span><input id="eventName" maxlength="60" placeholder="e.g. Agent onboarding session"></label>
+    <label><span>Distribution channel</span><select id="eventSrc"><option value="event">Direct / event</option><option value="telegram">Telegram</option><option value="x">X</option><option value="whatsapp">WhatsApp</option><option value="discord">Discord</option></select></label>
+    <div class="row wrap"><button class="btn primary slim" id="eventShareBtn" type="button">Share program</button><button class="btn secondary slim" id="eventLinkBtn" type="button">Copy program link</button><button class="btn secondary slim" id="eventCardBtn" type="button">Program card PNG</button><button class="btn ghost slim" id="proofBtn" type="button">Copy usage evidence</button><button class="btn secondary slim" id="launchKitBtn" type="button">Download launch kit</button></div>
+    <div class="row wrap" aria-label="One-tap sharing"><button class="btn ghost slim" data-shareto="telegram" type="button">Share Telegram</button><button class="btn ghost slim" data-shareto="whatsapp" type="button">Share WhatsApp</button><button class="btn ghost slim" data-shareto="x" type="button">Share X</button></div>
+    <div class="row wrap"><button class="btn secondary slim" id="receiptBtn" type="button">Download my anonymous traction receipt</button><label class="btn ghost slim filebtn">Import participant receipts<input type="file" id="receiptFile" accept="application/json,.json" multiple hidden></label></div>
+    <div id="aggregateOut" class="out" aria-live="polite"></div>
     <p class="sub" id="eventOut" aria-live="polite"></p>
-    <h3 data-i="activity">Aktivitas</h3>
-    <ul class="activity" id="activity"></ul>
+    <h3>Activity</h3><ul class="activity" id="activity"></ul>
   </section>
 
-  <section class="panel" id="cara">
-    <h2 data-i="howT">Cara kerja &amp; Terminal 3</h2>
+  <section class="panel" id="model">
+    <h2>The authorization model</h2>
+    <div class="model-grid">
+      <article><b>Identity</b><p>A reusable passport separates the person from each program. After Terminal 3 activation, the official identity is a did:t3n rather than a local label.</p></article>
+      <article><b>Mandate</b><p>Permission is scoped by action and time. Eligibility checks do not imply profile sharing; reminders do not imply verification; nothing here authorizes asset transfers.</p></article>
+      <article><b>Disclosure</b><p>Programs receive only selected fields, and only when profile sharing is inside the mandate. Email, secrets, passwords, and government ID stay outside the system.</p></article>
+      <article><b>Evidence</b><p>Check-ins, claim receipts, permission receipts, and anonymous organizer aggregates make repeat use inspectable without exposing the participant.</p></article>
+    </div>
+    <h3>Where this matters</h3>
+    <p class="sub">Community onboarding, DAO and member programs, creator communities, event access, support agents, research agents, deadline operations, and any workflow where an agent must prove it was authorized — not merely that it possesses someone’s data.</p>
+    <h3>Terminal 3 path</h3>
     <ol class="how">
-      <li data-i="how1">Passport = identitas agent (did:t3n setelah aktivasi Terminal 3), bukan wallet baru.</li>
-      <li data-i="how2">Izin didelegasikan per aksi dan kedaluwarsa — bukan akses bebas.</li>
-      <li data-i="how3">Data sensitif diproses di TEE contract Terminal 3; campaign hanya menerima field yang kamu pilih.</li>
-      <li data-i="how4">Status saat ini jujur: mode lokal. Koneksi T3 aktif setelah API key developer diklaim dan server adapter dinyalakan.</li>
+      <li>Local mode today: passport IDs are honestly labelled <code>passport:local:…</code>.</li>
+      <li>After developer API activation: tenant DID, delegated host-scoped permission, and sensitive logic in a Terminal 3 TEE contract.</li>
+      <li>Official traction then comes from Terminal 3 credits consumed across unique DIDs — not from local counters presented as network proof.</li>
     </ol>
     <div class="row wrap">
-      <button class="btn secondary slim" id="copyX" type="button">Copy post X</button>
-      <button class="btn secondary slim" id="copyTg" type="button">Copy pengumuman Telegram</button>
-      <button class="btn ghost slim" id="exportBtn" type="button">Export data</button>
+      <button class="btn secondary slim" id="copyX" type="button">Copy X post</button>
+      <button class="btn secondary slim" id="copyTg" type="button">Copy Telegram announcement</button>
+      <button class="btn ghost slim" id="exportBtn" type="button">Export backup</button>
       <label class="btn ghost slim filebtn">Import backup<input type="file" id="importFile" accept="application/json,.json" hidden></label>
-      <button class="btn ghost slim" id="wipeBtn" type="button" data-i="wipe">Hapus semua data</button>
+      <button class="btn ghost slim" id="wipeBtn" type="button">Delete all local data</button>
     </div>
     <p class="sub" id="shareOut" aria-live="polite"></p>
   </section>
 
   <section class="panel">
-    <h2>Dashboard traction</h2>
-    <p class="sub" data-i="dashS">Bukti adopsi untuk penilaian: funnel lokal perangkat ini. Angka DID unik resmi berasal dari kredit Terminal 3 setelah aktivasi — tidak dikarang di sini.</p>
+    <h2>Traction dashboard</h2>
+    <p class="sub">Local evidence for this device: activation, repeat check-ins, programs, active days, referrals, sources, and claim receipts. Official unique-DID numbers come from Terminal 3 credits after activation.</p>
     <div class="funnel" id="funnel"></div>
-    <button class="btn secondary slim" id="exportCsv" type="button">Export CSV funnel</button>
+    <button class="btn secondary slim" id="exportCsv" type="button">Export traction evidence CSV</button>
   </section>
   </div>
 </main>
-
-<nav class="tabbar" aria-label="Navigasi">
+<nav class="tabbar" aria-label="Navigation">
   <button type="button" data-step="1" class="active">Passport</button>
-  <button type="button" data-step="2" data-i="s2b">Izin</button>
+  <button type="button" data-step="2">Mandate</button>
   <button type="button" data-step="3">Check-in</button>
-  <a href="#cara" data-i="howB">Cara</a>
+  <a href="#model">Model</a>
 </nav>
-<footer>v1.8.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · data tersimpan di perangkatmu</footer>
-<script src="logic.js?v=1.8.0"></script>
-<script src="app.js?v=1.8.0"></script>
+<footer>v1.9.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
+<script src="logic.js?v=1.9.0"></script>
+<script src="app.js?v=1.9.0"></script>
 </body>
 </html>

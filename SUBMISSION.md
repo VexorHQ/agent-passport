@@ -1,16 +1,17 @@
 # DoraHacks submission draft — Agent Passport (Terminal 3 Build+Scale)
 
 **Name:** Agent Passport
-**Tagline:** Delegated agent permission without exposing private data — for
-Indonesian free-mint and airdrop communities.
+**Tagline:** Delegated authorization infrastructure for AI agents: scoped mandates,
+selective disclosure, revocation, and auditable evidence.
 
 **Description (EN):**
-Agent Passport helps community members give AI agents only the access they
-need — and revoke it clearly. A member creates a reusable passport, grants an
-agent scoped, expiring permission (eligibility check, task verification, claim
-reminders, selected profile fields), previews exactly what a campaign sees,
-and reuses the same passport for campaign check-ins. Email, seed phrases,
-private keys and ID documents are never collected; seed-like input is rejected.
+Agent Passport is a mandate layer between people, AI agents, and the programs
+agents serve. A person creates a reusable passport, grants a named agent a
+scoped and expiring mandate, previews selective disclosure, tests policy
+boundaries, revokes permission, and reuses the same passport across programs.
+Organizers collect anonymous traction receipts and aggregate repeat use without
+receiving participant identity data. Email, seed phrases, private keys,
+passwords, and government ID are never collected.
 
 Designed on the Terminal 3 Developer Platform: did:t3n tenant identity,
 tenant KV, Rust/WASM TEE contracts, delegated host-scoped agent permission and

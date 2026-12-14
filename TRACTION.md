@@ -8,9 +8,9 @@ Report actuals even if lower. Never count shares or test identities as traction.
   smoke test, repo public + hosting live, register DoraHacks grant.
 - **17 Dec:** test grant/revoke + privacy copy with 5 community members; fix drop-offs.
 - **18 Dec:** funnel review from dashboard export; fix biggest onboarding issue.
-- **19 Dec:** recruit 10 Indonesian agent builders / community admins.
-- **20 Dec:** soft launch in REPUBLIK PENCARI CUAN (Junes posts announcement from
-  share kit); personally support first 10 users.
+- **19 Dec:** recruit 10 agent builders / community operators.
+- **20 Dec:** soft launch with a pilot community/operator cohort (Junes posts the
+  announcement from the share kit); personally support first 10 users.
 - **21 Dec:** drop-off review; second onboarding session.
 - **22 Dec:** demo video + X post tagging @terminal3io; join Developer TG
   @terminal3developer, follow @terminal3io, share progress there.
@@ -18,5 +18,5 @@ Report actuals even if lower. Never count shares or test identities as traction.
 - **24 Dec:** reconcile T3 credits / unique DIDs vs funnel, submit before
   22:59 WIB with dashboard export + limitations. **Submit only with Junes ACC.**
 
-Visibility assets ready in-app: Copy post X, Copy pengumuman Telegram.
+Visibility assets ready in-app: Copy post X, Copy Telegram announcement.
 No mass blasts, no per-DID bounties, no reward promises, no fake users.

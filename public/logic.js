@@ -35,13 +35,13 @@
     return (now == null ? Date.now() : now) < grant.expiresAt && grant.actions.length > 0;
   }
   function disclosure(passport, grant) {
-    if (!passport) return { shared: [], never: ["email", "seed phrase", "private key", "password", "KTP/ID"] };
+    if (!passport) return { shared: [], never: ["email", "seed phrase", "private key", "password", "government ID"] };
     var shared = ["passport id"];
-    if (grant && !grantAllows(grant, "profile-share")) return { shared: shared, never: ["email", "seed phrase", "private key", "password", "KTP/ID", "profile fields (profile-share not granted)"] };
+    if (grant && !grantAllows(grant, "profile-share")) return { shared: shared, never: ["email", "seed phrase", "private key", "password", "government ID", "profile fields (profile-share not granted)"] };
     if (passport.shareName && passport.displayName) shared.push("display name");
     if (passport.shareWallet && passport.wallet) shared.push("public wallet");
-    if (passport.shareRegion) shared.push("country: Indonesia");
-    return { shared: shared, never: ["email", "seed phrase", "private key", "password", "KTP/ID"] };
+    if (passport.shareRegion) shared.push(passport.region ? "region: "+String(passport.region).slice(0,40) : "region");
+    return { shared: shared, never: ["email", "seed phrase", "private key", "password", "government ID"] };
   }
   function funnel(events) {
     var f = { visits: 0, passports: 0, grants: 0, checkins: 0, revokes: 0, claims: 0 };
@@ -53,8 +53,8 @@
       else if (e.type === "revoke") f.revokes++;
       else if (e.type === "claim") f.claims++;
     });
-    f.completionPct = f.visits ? Math.round((f.passports / f.visits) * 100) : 0;
-    f.returnPct = f.passports ? Math.round((f.checkins / f.passports) * 100) : 0;
+    f.completionPct = f.visits ? Math.min(100, Math.round((f.passports / f.visits) * 100)) : 0;
+    f.returnPct = f.passports ? Math.min(100, Math.round((f.checkins / f.passports) * 100)) : 0;
     return f;
   }
   function sanitizeImport(obj) {
@@ -66,7 +66,7 @@
         id: p.id.slice(0, 80),
         displayName: String(p.displayName || "").slice(0, 40),
         wallet: String(p.wallet || "").slice(0, 80),
-        shareName: !!p.shareName, shareWallet: !!p.shareWallet, shareRegion: !!p.shareRegion,
+        shareName: !!p.shareName, shareWallet: !!p.shareWallet, shareRegion: !!p.shareRegion, region: String(p.region||"").replace(/[<>"']/g,"").slice(0,40),
         createdAt: Number(p.createdAt) || Date.now()
       } : null,
       grant: obj.grant && Array.isArray(obj.grant.actions) ? (function(){ var g=makeGrant(obj.grant, Number(obj.grant.createdAt) || Date.now()); g.revoked=!!obj.grant.revoked; if(Number(obj.grant.expiresAt)>0) g.expiresAt=Number(obj.grant.expiresAt); return g; })() : null,
@@ -76,7 +76,7 @@
   }
   function validClaimRef(ref){
     ref=String(ref||"").trim().slice(0,200);
-    if(!ref || /\s/.test(ref) || /^http:\/\//i.test(ref)) return "";
+    if(!ref || /\s/.test(ref) || /^http:\/\//i.test(ref) || /^(0x)?[0-9a-fA-F]{64}$/.test(ref)) return "";
     if(/^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/\S*)?$/.test(ref)) return ref;
     if(/^[A-Za-z0-9][A-Za-z0-9._:\/-]{7,}$/.test(ref) && !/^(seed|mnemonic|private)/i.test(ref)) return ref;
     return "";
@@ -102,7 +102,7 @@
     var f=funnel(events), camps={}, days={}, refs=0;
     (events||[]).forEach(function(e){
       if(e.type==="checkin"){ camps[String(e.detail||"").toLowerCase()]=1; days[new Date(e.at).toISOString().slice(0,10)]=1; }
-      if(e.type==="visit"&&/^ref:/.test(e.detail||"")) refs++;
+      if(e.type==="visit"&&/(^| )ref:/.test(e.detail||"")) refs++;
     });
     f.campaigns=Object.keys(camps).length; f.activeDays=Object.keys(days).length; f.referralVisits=refs;
     return f;
@@ -123,8 +123,8 @@
     return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Agent Passport//EN","BEGIN:VEVENT",
       "UID:agent-passport-"+icsEscape(passportId||"local")+"-"+grant.expiresAt+"@vexorhq.github.io",
       "DTSTAMP:"+icsStamp(Date.now()),"DTSTART:"+icsStamp(start),"DTEND:"+icsStamp(start+1800000),
-      "SUMMARY:"+icsEscape("Agent Passport: izin "+grant.agent+" segera kedaluwarsa"),
-      "DESCRIPTION:"+icsEscape("Perpanjang atau cabut izin agent di Agent Passport. Tidak ada data pribadi dibagikan."),
+      "SUMMARY:"+icsEscape("Agent Passport: permission for "+grant.agent+" expires soon"),
+      "DESCRIPTION:"+icsEscape("Renew or revoke this agent mandate in Agent Passport. No private data is shared by this reminder."),
       "END:VEVENT","END:VCALENDAR"].join("\r\n")+"\r\n";
   }
   function activation(events){
@@ -139,20 +139,51 @@
   function parseCampaign(search){ return parseParam(search,"c",60); }
   function parseSrc(search){ var v=parseParam(search,"src",24).toLowerCase().replace(/[^a-z0-9-]/g,""); return v; }
   function eventLink(origin,path,campaign,ref,src){ var q=[]; if(campaign)q.push("c="+encodeURIComponent(String(campaign).slice(0,60))); if(ref)q.push("ref="+encodeURIComponent(ref)); if(src)q.push("src="+encodeURIComponent(src)); return origin+path+(q.length?"?"+q.join("&"):""); }
-  function sourceCounts(events){ var out={}; (events||[]).forEach(function(e){ if(e.type!=="visit")return; var d=String(e.detail||"direct"); var k=d.indexOf("src:")===0?d.slice(4):(d.indexOf("ref:")===0?"referral":d); out[k]=(out[k]||0)+1; }); return out; }
-  function proofSummary(events){ var f=funnel2(events); return "Agent Passport — bukti pemakaian lokal (bukan DID resmi Terminal 3): "+f.passports+" passport, "+f.grants+" izin agent, "+f.checkins+" check-in, "+f.campaigns+" campaign, "+f.activeDays+" hari aktif. DID unik resmi dihitung dari kredit Terminal 3 setelah aktivasi. Tidak ada janji reward."; }
+  function sourceCounts(events){ var out={}; (events||[]).forEach(function(e){ if(e.type!=="visit")return; var d=String(e.detail||"direct"); var m=d.match(/(^| )src:([^ ]+)/); var k=m?m[2]:(/(^| )ref:/.test(d)?"referral":d); out[k]=(out[k]||0)+1; }); return out; }
+  function proofSummary(events){ var f=funnel2(events); return "Agent Passport local usage evidence (not an official Terminal 3 DID count): "+f.passports+" passport, "+f.grants+" agent mandates, "+f.checkins+" check-ins, "+f.campaigns+" programs, "+f.activeDays+" active days, "+f.claims+" claim receipts. Official unique DIDs are counted from Terminal 3 credits after activation. No reward is promised."; }
+
+  function policyCheck(grant,action,now){
+    if(!grant) return {allowed:false,reason:"No agent mandate exists yet."};
+    if(grant.revoked) return {allowed:false,reason:"This mandate has been revoked."};
+    if((now==null?Date.now():now)>=grant.expiresAt) return {allowed:false,reason:"This mandate has expired."};
+    if(grant.actions.indexOf(action)<0) return {allowed:false,reason:"Action is outside the granted scope: "+action+"."};
+    return {allowed:true,reason:"Allowed by an active, scoped mandate until "+new Date(grant.expiresAt).toISOString().slice(0,10)+"."};
+  }
+  function permissionReceipt(passport,grant,events,now){
+    var d=disclosure(passport,grant);
+    return {type:"agent-passport-permission-receipt",version:1,generatedAt:new Date(now==null?Date.now():now).toISOString(),
+      passportId:passport?passport.id:null,mode:"local-until-terminal3-activation",
+      agent:grant?grant.agent:null,actions:grant?grant.actions:[],expiresAt:grant?new Date(grant.expiresAt).toISOString():null,
+      status:grant?(grant.revoked?"revoked":(grantActive(grant,now)?"active":"expired")):"none",
+      campaignMaySee:d.shared,neverShared:d.never,checkins:funnel2(events).checkins,
+      note:"A human-readable mandate record. It is not a credential, signature, or official did:t3n until Terminal 3 activation."};
+  }
+  function makeTractionReceipt(state,now){
+    state=state||{}; var f=funnel2(state.events||[]);
+    var seed=(state.passport?state.passport.id:"anonymous")+"|"+f.checkins+"|"+f.campaigns;
+    return {type:"agent-passport-traction-receipt",version:1,receiptId:"receipt:"+passportId(seed).slice(-16),
+      generatedAt:new Date(now==null?Date.now():now).toISOString(),mode:"self-reported-local",
+      passports:f.passports,grants:f.grants,checkins:f.checkins,campaigns:f.campaigns,activeDays:f.activeDays,claims:f.claims,
+      note:"Anonymous aggregate only: no name, wallet, email, or passport ID. Self-reported until verified through Terminal 3 credits across unique DIDs."};
+  }
+  function sanitizeReceipt(obj){
+    if(!obj||obj.type!=="agent-passport-traction-receipt"||!/^receipt:[0-9a-f]{16}$/.test(String(obj.receiptId||""))) return null;
+    function n(v){ return Math.max(0,Math.min(100000,Math.floor(Number(v)||0))); }
+    return {type:obj.type,version:1,receiptId:obj.receiptId,generatedAt:String(obj.generatedAt||"").slice(0,40),mode:"self-reported-local",
+      passports:n(obj.passports),grants:n(obj.grants),checkins:n(obj.checkins),campaigns:n(obj.campaigns),activeDays:n(obj.activeDays),claims:n(obj.claims)};
+  }
+  function aggregateReceipts(list){
+    var seen={},out={receipts:0,passports:0,grants:0,checkins:0,campaigns:0,activeDays:0,claims:0};
+    (list||[]).forEach(function(r){ var c=sanitizeReceipt(r); if(!c||seen[c.receiptId])return; seen[c.receiptId]=1; out.receipts++;
+      ["passports","grants","checkins","campaigns","activeDays","claims"].forEach(function(k){out[k]+=c[k];}); });
+    return out;
+  }
   function grantAllows(grant,action,now){ return grantActive(grant,now)&&grant.actions.indexOf(action)>=0; }
   function shareText(kind,lang,url,campaign){
-    var en=lang==="en", c=String(campaign||"").slice(0,60), u=String(url||"");
-    if(kind==="x") return en
-      ? "Agent Passport: give an AI agent limited, revocable permission for task checks & claim reminders — without sharing email or private data. Built for communities on @terminal3io. No reward promised. "+u
-      : "Agent Passport: beri AI agent izin terbatas yang bisa dicabut untuk cek tugas & pengingat klaim — tanpa membagikan email/data pribadi. Dibangun untuk komunitas, di atas @terminal3io. Tanpa janji reward. "+u;
-    if(kind==="event") return en
-      ? "Join "+(c||"this event")+" with Agent Passport: create your passport once, grant limited agent permission, then check in. No email or private data shared, permission is revocable, and no reward is promised. "+u
-      : "Ikut "+(c||"acara ini")+" dengan Agent Passport: buat passport sekali, beri izin agent terbatas, lalu check-in. Tanpa membagikan email/data pribadi, izin bisa dicabut, dan tidak ada janji reward. "+u;
-    return en
-      ? "Agent Passport is ready to try: create a passport once and grant an agent limited permission for task checks and claim reminders, without sharing email or private data. No airdrop or reward is promised — this is a permission & privacy tool. Permission can be revoked any time. Try it: "+u
-      : "Agent Passport sudah bisa dicoba: buat passport sekali, beri izin terbatas ke agent untuk cek tugas/pengingat klaim, tanpa membagikan email atau data pribadi. Tidak ada janji airdrop/reward — ini alat izin & privasi. Izin bisa dicabut kapan saja. Coba: "+u;
+    var c=String(campaign||"").slice(0,60), u=String(url||"");
+    if(kind==="x") return "Agent Passport is a delegated authorization layer for AI agents: scoped mandates, selective disclosure, expiry, revocation, and auditable usage receipts — without handing over email or private data. Built on @terminal3io. No reward promised. "+u;
+    if(kind==="event") return "Join "+(c||"this program")+" with Agent Passport: create a reusable passport, grant an agent a narrow mandate, preview what the organizer may see, then check in. Permission expires and can be revoked. No reward is promised. "+u;
+    return "Agent Passport gives people a clear way to authorize AI agents: a reusable passport, scoped and expiring mandates, selective disclosure, one-tap revocation, and evidence of repeat use. No email or private data is handed to programs. No airdrop or reward is promised. Try it: "+u;
   }
   function checkinStreak(events,now){
     var days={}; (events||[]).forEach(function(e){ if(e.type==="checkin") days[new Date(e.at).toISOString().slice(0,10)]=1; });
@@ -191,24 +222,25 @@
       note:"Local device only: referral visits and completions cannot be linked across devices until Terminal 3 activation." };
   }
   function launchKit(name,link,lang){
-    var en=lang==="en", c=String(name||"Agent Passport event").slice(0,60), u=String(link||"");
-    return "# "+c+" — Agent Passport launch kit\n\n"+
-      (en?"## Announcement (Telegram/WhatsApp/Discord)\n":"## Pengumuman (Telegram/WhatsApp/Discord)\n")+shareText("event",lang,u,c)+"\n\n"+
-      "## Post X\n"+shareText("x",lang,u)+"\n\n"+
-      (en?"## Organizer checklist\n":"## Checklist organizer\n")+
-      (en?"1. Open the event link yourself first and finish passport + grant + check-in.\n2. Share the link in one channel at a time (source is tagged in the link).\n3. Ask participants to reuse the same passport at the next event.\n4. Report actual counts only; local numbers are not official Terminal 3 DIDs.\n5. No reward is promised. Never ask for seed phrases, private keys, passwords or ID documents.\n"
-         :"1. Buka link acara sendiri dulu, selesaikan passport + izin + check-in.\n2. Bagikan link satu channel dalam satu waktu (sumber ter-tag di link).\n3. Minta peserta memakai passport yang sama di acara berikutnya.\n4. Laporkan angka aktual saja; angka lokal bukan DID resmi Terminal 3.\n5. Tanpa janji reward. Jangan pernah minta seed phrase, private key, password, atau KTP.\n")+
-      "\nLink: "+u+"\n";
+    var c=String(name||"Agent Passport program").slice(0,60), u=String(link||"");
+    return ["# "+c+" — Agent Passport launch kit","","## Announcement (Telegram / WhatsApp / Discord)",shareText("event","en",u,c),"","## X post",shareText("x","en",u),"","## Organizer checklist",
+      "1. Open the program link yourself and complete passport + mandate + check-in.",
+      "2. Share one channel at a time so source attribution stays clean.",
+      "3. Ask participants to reuse the same passport at the next session; repeat use is the signal.",
+      "4. Collect anonymous traction receipts and report actual counts only.",
+      "5. Never ask for seed phrases, private keys, passwords, or government ID.",
+      "6. State clearly that no reward or eligibility is promised.","","Link: "+u,""].join("\n");
   }
   function shareUrls(text,url){
-    var t=encodeURIComponent(String(text||"")), u=encodeURIComponent(String(url||""));
+    var clean=String(text||"").split(String(url||"")).join("").trim();
+    var t=encodeURIComponent(clean), u=encodeURIComponent(String(url||""));
     return {
       telegram:"https://t.me/share/url?url="+u+"&text="+t,
-      whatsapp:"https://wa.me/?text="+encodeURIComponent(String(text||"")+" "+String(url||"")),
-      x:"https://twitter.com/intent/tweet?text="+t
+      whatsapp:"https://wa.me/?text="+encodeURIComponent(String(text||"")),
+      x:"https://twitter.com/intent/tweet?text="+encodeURIComponent(String(text||""))
     };
   }
-  var api = { shareUrls:shareUrls, validClaimRef:validClaimRef, tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
+  var api = { policyCheck:policyCheck, permissionReceipt:permissionReceipt, makeTractionReceipt:makeTractionReceipt, sanitizeReceipt:sanitizeReceipt, aggregateReceipts:aggregateReceipts, shareUrls:shareUrls, validClaimRef:validClaimRef, tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PassportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -52,9 +52,9 @@ t("templates + next step + days left", () => {
   assert.strictEqual(L.daysLeft(g, 0), 7);
 });
 t("duplicate checkin 24h + funnel2", () => {
-  const ev = [{ type: "visit", at: 0, detail: "ref:AP-ABC123" }, { type: "checkin", at: 1000, detail: "Free Mint" }];
-  assert.strictEqual(L.duplicateCheckin(ev, "free mint", 2000), true);
-  assert.strictEqual(L.duplicateCheckin(ev, "free mint", 1000 + 86400001), false);
+  const ev = [{ type: "visit", at: 0, detail: "ref:AP-ABC123" }, { type: "checkin", at: 1000, detail: "Member Program" }];
+  assert.strictEqual(L.duplicateCheckin(ev, "member program", 2000), true);
+  assert.strictEqual(L.duplicateCheckin(ev, "member program", 1000 + 86400001), false);
   const f = L.funnel2(ev);
   assert.deepStrictEqual([f.campaigns, f.referralVisits], [1, 1]);
 });
@@ -94,7 +94,7 @@ t("deep link campaign/src + event link", () => {
 t("source counts + proof summary honest", () => {
   const ev=[{type:"visit",detail:"src:tg"},{type:"visit",detail:"ref:AP-ABC123"},{type:"passport"},{type:"checkin",detail:"A",at:0}];
   assert.deepStrictEqual(L.sourceCounts(ev), {tg:1, referral:1});
-  assert.ok(L.proofSummary(ev).includes("bukan DID resmi"));
+  assert.ok(L.proofSummary(ev).includes("not an official Terminal 3 DID count"));
 });
 t("private-key wallet + fake DID import rejected", () => {
   assert.strictEqual(L.isPublicWallet("0x" + "a".repeat(64)), false);
@@ -106,7 +106,7 @@ t("grant scope + bilingual share text honest", () => {
   assert.strictEqual(L.grantAllows(g, "claim-reminder"), true);
   assert.strictEqual(L.grantAllows(g, "task-verify"), false);
   assert.ok(L.shareText("x", "en", "https://x.io").includes("@terminal3io"));
-  assert.ok(L.shareText("event", "id", "https://x.io", "Mint Sabtu").includes("Mint Sabtu"));
+  assert.ok(L.shareText("event", "en", "https://x.io", "Member Session").includes("Member Session"));
   assert.ok(L.shareText("tg", "en", "https://x.io").includes("No airdrop or reward is promised"));
 });
 t("checkin streak consecutive days", () => {
@@ -129,8 +129,8 @@ t("referral view local-only caveat", () => {
   assert.ok(v.note.includes("cannot be linked across devices"));
 });
 t("launch kit bilingual honest", () => {
-  const kit=L.launchKit("Mint Sabtu","https://x.io/?c=Mint","id");
-  assert.ok(kit.includes("Mint Sabtu") && kit.includes("Tanpa janji reward") && kit.includes("https://x.io/?c=Mint"));
+  const kit=L.launchKit("Member Session","https://x.io/?c=Mint","en");
+  assert.ok(kit.includes("Member Session") && kit.includes("no reward or eligibility is promised") && kit.includes("https://x.io/?c=Mint"));
   assert.ok(L.launchKit("Mint","https://x.io","en").includes("Organizer checklist"));
 });
 t("claim receipt valid + sanitize + funnel", () => {
@@ -153,10 +153,36 @@ t("disclosure respects profile-share scope + wallet email rejected", () => {
   assert.strictEqual(L.duplicateCheckin([{type:"checkin",at:9999999999999,detail:"A"}],"A",1000), false);
 });
 t("share urls encoded, no secret", () => {
-  const u = L.shareUrls("Halo & selamat", "https://example.com/?c=a b");
+  const u = L.shareUrls("Hello & welcome https://example.com/?c=a b", "https://example.com/?c=a b");
   assert.ok(u.telegram.startsWith("https://t.me/share/url?url="));
-  assert.ok(u.whatsapp.includes(encodeURIComponent("Halo & selamat https://example.com/?c=a b")));
+  assert.ok(u.whatsapp.includes(encodeURIComponent("Hello & welcome https://example.com/?c=a b"))); assert.ok(!decodeURIComponent(u.telegram).includes("https://example.com/?c=a b&text=Hello & welcome https://"));
   assert.ok(u.x.includes("twitter.com/intent/tweet"));
   assert.ok(!JSON.stringify(u).includes("seed"));
 });
+
+t("policy simulator fails closed", () => {
+  const g=L.makeGrant({agent:"A",actions:["task-verify"],days:7});
+  assert.strictEqual(L.policyCheck(g,"task-verify").allowed,true);
+  assert.strictEqual(L.policyCheck(g,"transfer-assets").allowed,false);
+  g.revoked=true; assert.strictEqual(L.policyCheck(g,"task-verify").allowed,false);
+});
+t("permission + anonymous traction receipts aggregate", () => {
+  const state={passport:{id:"passport:local:0123456789abcdef",displayName:"Secret Name",wallet:"0x12345678",shareName:false,shareWallet:false,shareRegion:true,region:"Global"},
+    grant:L.makeGrant({agent:"A",actions:["task-verify","profile-share"],days:7}),
+    events:[{type:"passport",at:1},{type:"grant",at:2},{type:"checkin",at:3,detail:"Program"}]};
+  const pr=L.permissionReceipt(state.passport,state.grant,state.events);
+  assert.ok(pr.campaignMaySee.includes("region: Global") && !JSON.stringify(pr).includes("Secret Name"));
+  const r=L.makeTractionReceipt(state,4000);
+  assert.ok(!JSON.stringify(r).includes(state.passport.id) && !JSON.stringify(r).includes("0x12345678"));
+  assert.deepStrictEqual(L.aggregateReceipts([r,r,{bad:1}]).receipts,1);
+  assert.strictEqual(L.aggregateReceipts([r]).checkins,1);
+});
+t("combined source and referral attribution", () => {
+  const ev=[{type:"visit",detail:"src:telegram ref:AP-ABC123"}];
+  assert.deepStrictEqual(L.sourceCounts(ev),{telegram:1});
+  assert.strictEqual(L.funnel2(ev).referralVisits,1);
+  assert.strictEqual(L.validClaimRef("0x"+"a".repeat(64)),"");
+  assert.strictEqual(L.funnel([{type:"visit"},{type:"passport"},{type:"passport"}]).completionPct,100);
+});
+
 console.log(n + "/" + n + " tests passed");
