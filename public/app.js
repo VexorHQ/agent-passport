@@ -114,7 +114,7 @@ document.querySelectorAll("[data-template]").forEach(function (b) {
     var t = L.TEMPLATES[b.getAttribute("data-template")]; if (!t) return;
     $("agentName").value = t.agent;
     document.querySelectorAll(".act").forEach(function (c) { c.checked = t.actions.indexOf(c.value) >= 0; });
-    document.querySelectorAll("[data-template]").forEach(function (x) { x.classList.toggle("on", x === b); });
+    document.querySelectorAll("[data-template]").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
     $("templateOutcome").textContent = t.outcome || "";
     renderPermSummary();
   });
@@ -370,7 +370,8 @@ function renderPermSummary(){
   var el=$("permSummary"); if(!el) return;
   var actions=Array.prototype.map.call(document.querySelectorAll(".act:checked"),function(c){return c.value;});
   var s=L.permissionSummary({who:state.account?state.account.name:"You",agent:$("agentName").value,actions:actions,days:Number($("expiryDays").value)});
-  el.innerHTML="<p class='status-label'>What you are authorizing</p><dl class='perm-grid'>"
+  var rd=L.mandateReadiness({agent:$("agentName").value,actions:actions,days:Number($("expiryDays").value)});
+  el.innerHTML="<div class='readiness'><div><p class='status-label'>Mandate readiness "+rd.done+" of "+rd.total+"</p><p class='readiness-next'>"+esc(rd.next)+"</p></div><div class='readiness-bar' role='img' aria-label='Mandate readiness "+rd.done+" of "+rd.total+"'><i style='width:"+(rd.done/rd.total*100)+"%'></i></div></div><p class='status-label'>What you are authorizing</p><dl class='perm-grid'>"
     +"<div><dt>Who delegates</dt><dd>"+esc(s.who)+"</dd></div>"
     +"<div><dt>Which agent</dt><dd>"+esc(s.agent)+"</dd></div>"
     +"<div><dt>Allowed</dt><dd>"+(s.allowed.length?s.allowed.map(esc).join("<br>"):"Nothing yet — select an action")+"</dd></div>"

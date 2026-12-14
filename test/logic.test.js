@@ -297,3 +297,14 @@ console.log("PRD v2 tests passed");
   assert.strictEqual(L.metricConfidence(many).early,false);
   console.log("v3.1 tests passed");
 })();
+
+// v3.2 visual audit: mandate readiness
+(function(){
+  var r=L.mandateReadiness({agent:"",actions:[],days:30});
+  assert.strictEqual(r.done,1); assert.strictEqual(r.next,"Name the agent"); assert.strictEqual(r.ready,false);
+  r=L.mandateReadiness({agent:"Checker",actions:["transfer-assets"],days:30});
+  assert.strictEqual(r.done,2,"transfer-assets never counts as scope");
+  r=L.mandateReadiness({agent:"Checker",actions:["task-verify"],days:7});
+  assert.strictEqual(r.ready,true); assert.strictEqual(r.next,"Ready to activate");
+  console.log("v3.2 tests passed");
+})();
