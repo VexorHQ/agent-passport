@@ -96,7 +96,35 @@
     f.campaigns=Object.keys(camps).length; f.activeDays=Object.keys(days).length; f.referralVisits=refs;
     return f;
   }
-  var api = { passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
+  function expiryInfo(grant,now){
+    now=now==null?Date.now():now;
+    if(!grant) return {level:"none",days:0};
+    if(grant.revoked) return {level:"revoked",days:0};
+    var days=daysLeft(grant,now);
+    if(now>=grant.expiresAt) return {level:"expired",days:0};
+    return {level:days<=7?"expiring":"active",days:days};
+  }
+  function icsEscape(t){return String(t||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");}
+  function icsStamp(ms){return new Date(ms).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");}
+  function icsReminder(grant,passportId){
+    if(!grant) return "";
+    var start=Math.max(Date.now(),grant.expiresAt-86400000);
+    return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Agent Passport//EN","BEGIN:VEVENT",
+      "UID:agent-passport-"+icsEscape(passportId||"local")+"-"+grant.expiresAt+"@vexorhq.github.io",
+      "DTSTAMP:"+icsStamp(Date.now()),"DTSTART:"+icsStamp(start),"DTEND:"+icsStamp(start+1800000),
+      "SUMMARY:"+icsEscape("Agent Passport: izin "+grant.agent+" segera kedaluwarsa"),
+      "DESCRIPTION:"+icsEscape("Perpanjang atau cabut izin agent di Agent Passport. Tidak ada data pribadi dibagikan."),
+      "END:VEVENT","END:VCALENDAR"].join("\r\n")+"\r\n";
+  }
+  function activation(events){
+    var first={},order=["visit","passport","grant","checkin"];
+    (events||[]).forEach(function(e){ if(order.indexOf(e.type)>=0&&first[e.type]==null) first[e.type]=e.at; });
+    var done=order.filter(function(k){return first[k]!=null;}).length;
+    return {stepsDone:done,stepsTotal:4,pct:Math.round(done/4*100),
+      minutesToCheckin:(first.visit!=null&&first.checkin!=null)?Math.max(0,Math.round((first.checkin-first.visit)/60000)):null};
+  }
+  function parseDemo(search){ return /[?&]demo=1(&|$)/.test(String(search||"")); }
+  var api = { expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PassportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);
