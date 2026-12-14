@@ -200,7 +200,15 @@
          :"1. Buka link acara sendiri dulu, selesaikan passport + izin + check-in.\n2. Bagikan link satu channel dalam satu waktu (sumber ter-tag di link).\n3. Minta peserta memakai passport yang sama di acara berikutnya.\n4. Laporkan angka aktual saja; angka lokal bukan DID resmi Terminal 3.\n5. Tanpa janji reward. Jangan pernah minta seed phrase, private key, password, atau KTP.\n")+
       "\nLink: "+u+"\n";
   }
-  var api = { validClaimRef:validClaimRef, tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
+  function shareUrls(text,url){
+    var t=encodeURIComponent(String(text||"")), u=encodeURIComponent(String(url||""));
+    return {
+      telegram:"https://t.me/share/url?url="+u+"&text="+t,
+      whatsapp:"https://wa.me/?text="+encodeURIComponent(String(text||"")+" "+String(url||"")),
+      x:"https://twitter.com/intent/tweet?text="+t
+    };
+  }
+  var api = { shareUrls:shareUrls, validClaimRef:validClaimRef, tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PassportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -152,4 +152,11 @@ t("disclosure respects profile-share scope + wallet email rejected", () => {
   assert.strictEqual(L.isPublicWallet("user@example.com"), false);
   assert.strictEqual(L.duplicateCheckin([{type:"checkin",at:9999999999999,detail:"A"}],"A",1000), false);
 });
+t("share urls encoded, no secret", () => {
+  const u = L.shareUrls("Halo & selamat", "https://example.com/?c=a b");
+  assert.ok(u.telegram.startsWith("https://t.me/share/url?url="));
+  assert.ok(u.whatsapp.includes(encodeURIComponent("Halo & selamat https://example.com/?c=a b")));
+  assert.ok(u.x.includes("twitter.com/intent/tweet"));
+  assert.ok(!JSON.stringify(u).includes("seed"));
+});
 console.log(n + "/" + n + " tests passed");
