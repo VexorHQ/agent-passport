@@ -55,7 +55,7 @@ function showView(v){
   syncAuthUI();
   currentView=v;
   document.querySelectorAll("[data-panel]").forEach(function(p){p.classList.toggle("hidden",p.getAttribute("data-panel")!==v);});
-  document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-view")===v||(v==="auth"&&b.getAttribute("data-view")==="signin"));});
+  document.querySelectorAll("[data-view]").forEach(function(b){var on=b.getAttribute("data-view")===v||(v==="auth"&&b.getAttribute("data-view")==="signin");b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   var panel=document.querySelector('[data-panel="'+v+'"]');
   if(panel) panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -447,7 +447,7 @@ function render() {
   var refs = (state.claimRefs || []).slice(-5).reverse();
   $("claimRefOut").innerHTML = refs.length ? refs.map(function(r){ return "<p class='ok'>Claim receipt saved (user-submitted, unverified): <b>"+esc(r.ref)+"</b>"+(r.campaign?" · "+esc(r.campaign):"")+"</p>"; }).join("") : "";
   $("activity").innerHTML = acts.length ? acts.map(function (e) {
-    return "<li><b>" + esc(e.type) + "</b> " + esc(e.detail || "") + " <span>" + new Date(e.at).toLocaleString("en-GB") + "</span></li>";
+    var nx=L.activityNext(e.type); return "<li><b>" + esc(e.type) + "</b> " + esc(e.detail || "") + " <span>" + new Date(e.at).toLocaleString("en-GB") + "</span> <button type='button' class='linkbtn act-next' data-goto='" + nx.view + "'>" + esc(nx.label) + "</button></li>";
   }).join("") : "<li class='sub'>No activity yet.</li>";
 }
 
