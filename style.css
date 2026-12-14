@@ -303,3 +303,24 @@ fieldset>.check:first-of-type{clear:both}
   .topnav button,.topnav a{display:flex;align-items:center;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.readiness-bar i{transition:none}}
+
+/* v3.3 visual audit: activate above fold, compact empty traction, labeled readiness */
+.mandate-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.mandate-head h2{margin:0}
+.mandate-head .btn{flex:none;margin-top:2px}
+.readiness{display:block}
+.readiness-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.readiness-next{margin:0}
+.readiness-bar{width:100%}
+.chip.on{border:2px solid var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:800}
+.chip.on::before{content:"\2713\00a0";color:var(--accent-dark);font-weight:900}
+.traction-empty{border:1px dashed var(--line-strong);background:var(--surface-2);padding:16px}
+.traction-empty p{margin:0 0 8px}
+.traction-empty .btn{margin-top:6px}
+@media(max-width:760px){
+  .chips{grid-template-columns:repeat(3,1fr);gap:6px}
+  .chips .chip:last-child{grid-column:auto}
+  .chip{font-size:12px;padding:7px 4px}
+  .mandate-head{flex-direction:column;gap:10px}
+  .mandate-head .btn{width:100%;justify-content:center;min-height:44px}
+}
