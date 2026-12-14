@@ -324,3 +324,24 @@ fieldset>.check:first-of-type{clear:both}
   .mandate-head{flex-direction:column;gap:10px}
   .mandate-head .btn{width:100%;justify-content:center;min-height:44px}
 }
+
+/* v3.4 visual audit: one primary CTA, no repeated zero KPIs, reuse shortcut */
+.stats{display:block;border:0;background:transparent}
+.stats-line{margin:0;padding:10px 2px 0;font-size:13.5px;color:var(--muted)}
+.stats-line b{color:var(--accent-dark);font-size:15px}
+.stats-line span{font-size:12px}
+.benefits span:before{content:"\2713\00a0"}
+.repeat-head{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);margin:0 0 16px}
+.repeat-head div{padding:12px;text-align:center}
+.repeat-head div+div{border-left:1px solid var(--line)}
+.repeat-head b{display:block;font-size:22px;color:var(--accent-dark)}
+.repeat-head span{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.activation .btn.secondary{width:100%;justify-content:center}
+@media(max-width:760px){
+  .chips{grid-template-columns:1fr 1fr;gap:8px}
+  .chips .chip:last-child{grid-column:1/-1}
+  .chip{font-size:13px;padding:9px 8px;min-height:48px}
+  .mandate-head .btn{width:auto}
+}
+.stats-line b,.stats-line span{display:inline;text-transform:none;letter-spacing:0}
+.stats-line span{font-weight:400}

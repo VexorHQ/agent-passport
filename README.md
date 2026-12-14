@@ -56,6 +56,9 @@ model confuses possession of data with permission to act.
 - Activate mandate above the fold (header + sticky mobile action), compact
   no-traction empty state instead of an all-zero dashboard, labeled readiness
   progress, and equal template chips with a clear selected state.
+- One primary Activate action (no duplicate CTAs), compact one-line
+  device summary instead of repeated zero KPIs, two-column template chips
+  on mobile, and Reuse last mandate to restore scope/expiry for review.
 - Guided activation path (passport → mandate → policy test → check-in →
   anonymous receipt) with persisted progress and a Today view: active
   mandates, soonest expiry, and the next eligible program (24-hour duplicate

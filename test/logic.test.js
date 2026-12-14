@@ -316,3 +316,12 @@ console.log("PRD v2 tests passed");
   assert.strictEqual(L.tractionEmpty([{type:"checkin",at:Date.now(),detail:"P"}]),false);
   console.log("v3.3 tests passed");
 })();
+
+// v3.4 visual audit: reuse last mandate
+(function(){
+  var now=Date.now(); var m=L.makeMandate({agent:"Checker",scopes:["task_verify"],days:7},now);
+  var r=L.reuseMandate({mandates:[m]});
+  assert.strictEqual(r.agent,"Checker"); assert.deepStrictEqual(r.actions,["task-verify"]); assert.strictEqual(r.days,7);
+  assert.strictEqual(L.reuseMandate({}),null);
+  console.log("v3.4 tests passed");
+})();
