@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Passport — delegated authorization for AI agents</title>
 <meta name="description" content="A reusable passport and mandate layer for AI agents: scoped permission, selective disclosure, expiry, revocation, and auditable usage evidence — without handing over private data.">
-<link rel="stylesheet" href="style.css?v=2.4.0">
+<link rel="stylesheet" href="style.css?v=2.5.0">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#315c52">
@@ -19,15 +19,14 @@
 <header class="top">
   <a class="brand" href="#"><img src="logo.svg" alt="" width="30" height="30"><span>Agent Passport<small>DELEGATED AUTHORIZATION</small></span></a>
   <nav class="topnav" aria-label="Workspace">
-    <button type="button" data-view="signin" class="active guest-only">Sign in</button>
-    <button type="button" data-view="signup" class="guest-only">Sign up</button>
+    <button type="button" data-view="signin" class="active guest-only">Sign in / Sign up</button>
     <button type="button" data-view="passport" class="auth-only hidden">Passport</button>
     <button type="button" data-view="mandate" class="auth-only hidden">Mandate</button>
     <button type="button" data-view="activity" class="auth-only hidden">Activity</button>
     <button type="button" data-view="account" class="auth-only hidden">Account</button>
     <a href="#model" class="auth-only hidden">Model</a>
   </nav>
-  <div class="top-actions"><span class="badge" id="t3Status">v2.4.0 · Local mode until T3 activation</span></div>
+  <div class="top-actions"><span class="badge" id="t3Status">v2.5.0 · Local mode until T3 activation</span></div>
 </header>
 <main class="shell">
   <section class="intro">
@@ -51,7 +50,12 @@
 
   <div class="layout">
   <div class="work">
-  <section class="panel" id="signin" data-panel="signin">
+  <section class="panel" id="auth" data-panel="auth">
+    <div class="authtabs" role="tablist" aria-label="Account">
+      <button type="button" role="tab" data-authtab="signin" class="active" aria-selected="true">Sign in</button>
+      <button type="button" role="tab" data-authtab="signup" aria-selected="false">Sign up</button>
+    </div>
+    <div id="signinForm">
     <p class="kicker">Account</p><h2>Sign in</h2>
     <p class="sub">Welcome back. Enter the email you signed up with and we will email you a one-time code. It expires in 10 minutes.</p>
     <label><span>Email</span><input id="signinEmail" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com"></label>
@@ -61,8 +65,8 @@
     <button class="btn secondary slim" id="signinVerifyBtn" type="button">Verify and sign in</button>
     <div id="signinOut" class="out" aria-live="polite"></div>
     <p class="sub">No account yet? <button class="linkbtn" type="button" data-goto="signup">Create an account</button></p>
-  </section>
-  <section class="panel hidden" id="signup" data-panel="signup">
+    </div>
+    <div id="signupForm" class="hidden">
     <p class="kicker">Account</p><h2>Create your account</h2>
     <p class="sub">Sign up with email first — we email you a one-time code. Your passport is created on the next page, after your account is verified.</p>
     <label><span>Your name</span><input id="signupName" autocomplete="name" maxlength="40" placeholder="e.g. Alex"></label>
@@ -73,6 +77,7 @@
     <button class="btn secondary slim" id="signupVerifyBtn" type="button">Verify and create account</button>
     <div id="signupOut" class="out" aria-live="polite"></div>
     <p class="sub">Already have an account? <button class="linkbtn" type="button" data-goto="signin">Sign in</button></p>
+    </div>
   </section>
   <section class="panel hidden" id="account" data-panel="account">
     <p class="kicker">Account</p><h2>Your account</h2>
@@ -189,8 +194,8 @@
 
   </div>
 </main>
-<footer>v2.4.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
-<script src="logic.js?v=2.4.0"></script>
-<script src="app.js?v=2.4.0"></script>
+<footer>v2.5.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
+<script src="logic.js?v=2.5.0"></script>
+<script src="app.js?v=2.5.0"></script>
 </body>
 </html>
