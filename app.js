@@ -101,6 +101,7 @@ $("checkinBtn").addEventListener("click", function () {
   var campaign = $("campaign").value.trim().slice(0, 60) || "Campaign check-in";
   if (L.duplicateCheckin(state.events, campaign)) { $("checkinOut").innerHTML = "<p class='warn'>Already checked in to this program within 24 hours. Return tomorrow or use another program — traction must be real repeat use, not spam.</p>"; return; }
   ev("checkin", campaign);
+  $("outcomeOut").innerHTML = "<p class='sub'><b>How did that go?</b> One tap helps the organizer see where programs succeed or stall. Aggregate only.</p><div class='row wrap'><button type='button' class='btn secondary slim' data-act='outcome' data-outcome='smooth' data-campaign='"+esc(campaign)+"'>Smooth</button><button type='button' class='btn secondary slim' data-act='outcome' data-outcome='friction' data-campaign='"+esc(campaign)+"'>Some friction</button><button type='button' class='btn ghost slim' data-act='outcome' data-outcome='blocked' data-campaign='"+esc(campaign)+"'>Blocked</button></div>";
   $("checkinOut").innerHTML = "<p class='ok'>Check-in recorded: <b>" + esc(campaign) + "</b> with " + esc(state.passport.id) + ". No private data was sent.</p><div class='row wrap'><button type='button' class='btn primary slim' data-act='share-invite'>Share invite</button><button type='button' class='btn secondary slim' data-act='receipt'>Download anonymous traction receipt</button></div>";
 });
 
@@ -136,7 +137,26 @@ document.addEventListener("click", function (e) {
   if (act === "share-invite") shareOrCopy("Agent Passport", L.shareText("tg", lang, cleanUrl(true)), cleanUrl(true), "Invite");
   if (act === "renew" && state.grant) { state.grant.expiresAt = Date.now() + 30 * 86400000; state.grant.revoked = false; save(); ev("grant", state.grant.agent + " (renew)"); }
   if (act === "card") downloadCard();
-  if (act === "receipt") download("agent-passport-traction-receipt.json", JSON.stringify(L.makeTractionReceipt(state), null, 2), "application/json");
+  if (act === "receipt") downloadReceipt();
+  if (act === "outcome") {
+    var oc=a.getAttribute("data-outcome"), camp=a.getAttribute("data-campaign")||"";
+    var already=state.events.some(function(e){return e.type==="outcome"&&e.detail===oc+":"+camp&&(Date.now()-e.at)<86400000;})||state.events.some(function(e){return e.type==="outcome"&&String(e.detail||"").slice(String(e.detail).indexOf(":")+1)===camp&&(Date.now()-e.at)<86400000;});
+    if (already) { $("outcomeOut").innerHTML="<p class='warn'>Outcome already recorded for this program today.</p>"; return; }
+    ev("outcome", oc+":"+camp);
+    $("outcomeOut").innerHTML="<p class='ok'>Thanks — outcome recorded in aggregate only. No identity is attached.</p>";
+  }
+  if (act === "revoke-mandate") {
+    var mid=a.getAttribute("data-id"); var m=(state.mandates||[]).filter(function(x){return x.id===mid;})[0];
+    if (m&&!m.revokedAt){ m.revokedAt=Date.now(); save(); ev("revoke", m.agent); }
+  }
+  if (act === "use-program") {
+    var pr=(state.programs||[]).filter(function(x){return x.slug===a.getAttribute("data-slug");})[0];
+    if(pr){ $("campaign").value=pr.name; $("eventName").value=pr.name; if(pr.channel)$("eventSrc").value=pr.channel; showView("activity"); $("campaign").focus(); }
+  }
+  if (act === "clone-program") {
+    var clone=L.cloneProgram(state.programs, a.getAttribute("data-slug"));
+    if(clone){ state.programs.push(clone); save(); render(); $("dashboardOut").insertAdjacentHTML("afterbegin","<p class='ok'>Template cloned: <b>"+esc(clone.name)+"</b>. Original program unchanged.</p>"); }
+  }
   if (act === "permission-receipt") download("agent-passport-permission-receipt.json", JSON.stringify(L.permissionReceipt(state.passport, state.grant, state.events), null, 2), "application/json");
   if (act === "ics" && state.grant) download("agent-passport-reminder.ics", L.icsReminder(state.grant, state.passport.id), "text/calendar");
 });
@@ -168,6 +188,7 @@ function downloadCard() {
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
   });
 }
+function downloadReceipt(){ state.receiptDownloadedAt=Date.now(); save(); download("agent-passport-traction-receipt.json", JSON.stringify(L.makeTractionReceipt(state), null, 2), "application/json"); render(); }
 function copyText(text, label) {
   function done() { $("shareOut").textContent = label + " copied."; }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { fallback(); });
@@ -244,14 +265,29 @@ document.querySelectorAll("[data-shareto]").forEach(function (b) {
   });
 });
 $("proofBtn").addEventListener("click", function () { copyText(L.proofSummary(state.events), "Usage evidence"); });
+$("embedBtn").addEventListener("click", function () {
+  var f=L.funnel2(state.events);
+  copyText(L.embedSnippet({passports:f.passports,grants:f.grants,checkins:f.checkins,campaigns:f.campaigns}, cleanUrl(false)), "Embed panel");
+  $("verifyOut").innerHTML="<p class='ok'>Embeddable aggregate panel copied. It contains counts only — no identities — and is labelled self-reported.</p>";
+});
+$("verifyFile").addEventListener("change", function () {
+  var f=this.files&&this.files[0]; if(!f)return;
+  if(f.size>262144){$("verifyOut").innerHTML="<p class='warn'>Receipt file is too large.</p>";return;}
+  f.text().then(function(txt){
+    var v; try{ v=L.verifyReceipt(JSON.parse(txt)); }catch(e){ v={valid:false,reason:"File is not valid JSON."}; }
+    if(!v.valid){$("verifyOut").innerHTML="<p class='warn'><b>Not verified.</b> "+esc(v.reason)+"</p>";return;}
+    if(v.kind==="traction"){$("verifyOut").innerHTML="<div class='card'><span class='tag'>TRACTION RECEIPT · SELF-REPORTED</span><p>"+esc(v.summary)+"</p><p class='sub'>"+esc(v.warning)+"</p></div>";return;}
+    $("verifyOut").innerHTML="<div class='card'><span class='tag'>PERMISSION RECEIPT · "+esc(String(v.status).toUpperCase())+"</span><p><b>"+esc(v.agent)+"</b> · "+v.actions.map(esc).join(", ")+"</p><p class='sub'>Expires "+esc(String(v.expiresAt||"—"))+" · program may see: "+v.maySee.map(esc).join(", ")+" · never shared: "+v.neverShared.map(esc).join(", ")+"</p><p class='sub'>"+esc(v.warning)+"</p></div>";
+  });
+  this.value="";
+});
 $("launchKitBtn").addEventListener("click", function () { var d = eventData(); if (d) download("agent-passport-launch-kit.md", L.launchKit(d.name, d.link, lang), "text/markdown"); });
 $("policyBtn").addEventListener("click", function () {
   var r = L.policyCheck(state.grant, $("policyAction").value);
+  state.policyTestedAt=Date.now(); save(); render();
   $("policyOut").innerHTML = "<p class='" + (r.allowed ? "ok" : "warn") + "'><b>" + (r.allowed ? "Allowed." : "Blocked.") + "</b> " + esc(r.reason) + "</p>";
 });
-$("receiptBtn").addEventListener("click", function () {
-  download("agent-passport-traction-receipt.json", JSON.stringify(L.makeTractionReceipt(state), null, 2), "application/json");
-});
+$("receiptBtn").addEventListener("click", downloadReceipt);
 $("receiptFile").addEventListener("change", function () {
   var files = Array.prototype.slice.call(this.files || []).slice(0, 100); if (!files.length) return;
   Promise.all(files.map(function (f) { return f.size > 262144 ? null : f.text().then(function (t) { try { return JSON.parse(t); } catch (e) { return null; } }); })).then(function (items) {
@@ -323,14 +359,14 @@ $("signinVerifyBtn").addEventListener("click",async function(){
   save();render();showView(state.passport?"mandate":"passport");
 });
 $("signOutBtn").addEventListener("click",function(){if(state.account)state.account.verifiedAt=null;pendingSignin=null;pendingSignup=null;save();render();showView("signin");});
-$("programBtn").addEventListener("click",function(){var name=$("eventName").value.trim().slice(0,60);if(!name){$("dashboardOut").innerHTML="<p class='warn'>Enter a program name in Organizer mode first.</p>";return;}state.programs=state.programs||[];if(!state.programs.some(function(pr){return pr.slug===L.programSlug(name);}))state.programs.push({name:name,slug:L.programSlug(name),purpose:$("programPurpose").value.trim().slice(0,160),createdAt:Date.now()});save();render();});
+$("programBtn").addEventListener("click",function(){var name=$("eventName").value.trim().slice(0,60);if(!name){$("dashboardOut").innerHTML="<p class='warn'>Enter a program name in Organizer mode first.</p>";return;}state.programs=state.programs||[];if(!state.programs.some(function(pr){return pr.slug===L.programSlug(name);}))state.programs.push({name:name,slug:L.programSlug(name),purpose:$("programPurpose").value.trim().slice(0,160),channel:$("eventSrc").value,days:Number($("expiryDays").value)||30,scopes:Array.prototype.map.call(document.querySelectorAll(".act:checked"),function(c){return c.value;}),createdAt:Date.now()});save();render();});
 function render() {
   syncAuthUI();
   var f = L.funnel2(state.events);
   $("accountOut").innerHTML=state.account&&state.account.verifiedAt?"<p class='ok'>Signed in as <b>"+esc(state.account.name||"")+"</b> · "+esc(state.account.email)+" (local preview account).</p>":"<p class='sub'>Not signed in.</p>";
   var ms=state.mandates||[]; $("mandatesOut").innerHTML=ms.length?"<h3>Your mandates ("+ms.length+")</h3>"+ms.slice().reverse().map(function(m){return "<div class='card'><span class='tag "+(L.mandateStatus(m)==="active"?"on":"off")+"'>"+L.mandateStatus(m).toUpperCase()+"</span><p><b>"+esc(m.agent)+"</b> · "+m.scopes.map(esc).join(", ")+"</p><p class='sub'>Disclosure: "+(m.disclosure.join(", ")||"passport id only")+" · expires "+new Date(m.expiresAt).toLocaleDateString("en-GB")+"</p></div>";}).join(""):"";
-  var om=L.organizerMetrics(state.programs,state.events,[]); om.activeMandates=ms.filter(function(m){return L.mandateStatus(m)==="active";}).length;
-  $("dashboardOut").innerHTML="<div class='card'><span class='tag'>PRIVATE ORGANIZER DASHBOARD · "+esc(om.label.toUpperCase())+"</span><p>"+om.programs+" programs · "+om.uniquePassports+" unique passports · "+om.activeMandates+" active mandates · "+om.checkins+" check-ins · "+om.repeatCheckins+" repeat check-ins</p><p class='sub'>Self-reported/local only. Terminal 3-verified: 0 until activation. Headline metric = active mandates + repeat check-ins, never raw signups.</p>"+(state.programs||[]).map(function(pr){return "<p><b>"+esc(pr.name)+"</b> · /"+esc(pr.slug)+(pr.purpose?" · "+esc(pr.purpose):"")+"</p>";}).join("")+"</div>";
+  var om=L.organizerMetrics(state.programs,state.events,[],ms); var oc=L.outcomeSummary(state.events);
+  $("dashboardOut").innerHTML="<div class='card'><span class='tag'>PRIVATE ORGANIZER DASHBOARD · "+esc(om.label.toUpperCase())+"</span><p>"+om.programs+" programs · "+om.uniquePassports+" unique passports · "+om.activeMandates+" active mandates · "+om.checkins+" check-ins · "+om.repeatCheckins+" repeat check-ins</p><p class='sub'>Self-reported/local only. Terminal 3-verified: 0 until activation. Headline metric = active mandates + repeat check-ins, never raw signups.</p>"+(oc.total?"<p class='sub'>Participant outcomes (aggregate): "+oc.smooth+" smooth ("+oc.smoothPct+"%) · "+oc.friction+" friction ("+oc.frictionPct+"%) · "+oc.blocked+" blocked ("+oc.blockedPct+"%)</p>":"")+(state.programs||[]).map(function(pr){return "<p><b>"+esc(pr.name)+"</b> · /"+esc(pr.slug)+(pr.purpose?" · "+esc(pr.purpose):"")+"</p><div class='row wrap'><button type='button' class='btn secondary slim' data-act='use-program' data-slug='"+esc(pr.slug)+"'>Use program</button><button type='button' class='btn ghost slim' data-act='clone-program' data-slug='"+esc(pr.slug)+"'>Clone as template</button></div>";}).join("")+"</div>";
   var ns = L.nextStep(state);
   $("nextStrip").innerHTML = ns === 1 ? "<b>Next step:</b> create an account or sign in, then create your passport on its own page." :
     ns === 2 ? "<b>Next step:</b> activate a narrow agent mandate in the Mandate view." :
@@ -349,6 +385,10 @@ function render() {
     "<div><b>" + f.grants + "</b><span>mandates</span></div>" +
     "<div><b>" + f.checkins + "</b><span>check-in</span></div>" +
     "<div><b>" + f.campaigns + "</b><span>programs</span></div>";
+  var ap=L.activationPath(state);
+  $("activationPath").innerHTML="<p class='status-label'>Activation path · "+ap.done+"/"+ap.total+"</p><ol class='apath'>"+ap.steps.map(function(st){return "<li class='"+(st.done?"done":"")+"'><span>"+(st.done?"Done":"Next")+"</span>"+esc(st.label)+"</li>";}).join("")+"</ol>"+(ap.next?"<button type='button' class='btn primary slim' data-goto='"+ap.next.view+"'>Continue: "+esc(ap.next.label)+"</button>":"<p class='ok'>Activation complete. Repeat check-ins are the traction signal now.</p>");
+  var td=L.todaySummary(state);
+  $("todayOut").innerHTML="<div class='card'><span class='tag'>TODAY</span><p>"+td.activeMandates+" active mandate"+(td.activeMandates===1?"":"s")+" of "+td.totalMandates+(td.soonestExpiry?" · soonest expiry: <b>"+esc(td.soonestExpiry.agent)+"</b> in "+td.soonestExpiry.days+" days":"")+"</p><p class='sub'>"+(td.canCheckin?(td.nextProgram?"Next eligible program: <b>"+esc(td.nextProgram.name)+"</b>.":"Mandate is active — check in below; programs checked in within 24 hours stay blocked against spam."):"No active check-in mandate yet. Activate one in the Mandate view before an agent acts.")+"</p>"+(td.nextProgram&&td.canCheckin?"<div class='row'><button type='button' class='btn primary slim' data-act='use-program' data-slug='"+esc(L.programSlug(td.nextProgram.name))+"'>Check in to "+esc(td.nextProgram.name)+"</button></div>":"")+"</div>";
   $("funnel").innerHTML = ["visits", "passports", "grants", "checkins", "revokes"].map(function (k) {
     var max = Math.max(1, f.visits);
     return "<div class='frow'><span>" + k + "</span><div class='bar'><i style='width:" + Math.round((f[k] / max) * 100) + "%'></i></div><b>" + f[k] + "</b></div>";

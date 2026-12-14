@@ -70,8 +70,8 @@
         createdAt: Number(p.createdAt) || Date.now()
       } : null,
       grant: obj.grant && Array.isArray(obj.grant.actions) ? (function(){ var g=makeGrant(obj.grant, Number(obj.grant.createdAt) || Date.now()); g.revoked=!!obj.grant.revoked; if(Number(obj.grant.expiresAt)>0) g.expiresAt=Number(obj.grant.expiresAt); return g; })() : null,
-      events: Array.isArray(obj.events) ? obj.events.slice(0, 500).filter(function (e) { return e && ["visit","passport","grant","checkin","revoke","claim"].indexOf(e.type)>=0; }).map(function(e){return {type:e.type,at:Number(e.at)||Date.now(),detail:String(e.detail||"").slice(0,80)};}) : [],
-      account: obj.account&&validEmail(obj.account.email)?{name:String(obj.account.name||'').slice(0,40),email:normalizeEmail(obj.account.email),createdAt:Number(obj.account.createdAt)||null,verifiedAt:Number(obj.account.verifiedAt)||null}:null, mandates: Array.isArray(obj.mandates)?obj.mandates.slice(0,50).filter(function(m){return m&&Array.isArray(m.scopes);}).map(function(m){var x=makeMandate(m,Number(m.createdAt)||Date.now());x.id=String(m.id||x.id).slice(0,40);x.expiresAt=Number(m.expiresAt)||x.expiresAt;x.revokedAt=m.revokedAt?Number(m.revokedAt):null;return x;}):[], programs: Array.isArray(obj.programs)?obj.programs.slice(0,50).map(function(pr){return{name:String((pr&&pr.name)||"").slice(0,60),slug:programSlug(pr&&pr.name),purpose:String((pr&&pr.purpose)||"").slice(0,160),createdAt:Number(pr&&pr.createdAt)||Date.now()};}).filter(function(pr){return pr.name;}):[], claimRefs: Array.isArray(obj.claimRefs) ? obj.claimRefs.slice(0, 50).map(function(r){return {ref:validClaimRef(r&&r.ref),campaign:String((r&&r.campaign)||"").slice(0,60),at:Number(r&&r.at)||Date.now()};}).filter(function(r){return !!r.ref;}) : []
+      events: Array.isArray(obj.events) ? obj.events.slice(0, 500).filter(function (e) { return e && ["visit","passport","grant","checkin","revoke","claim","outcome","policy"].indexOf(e.type)>=0; }).map(function(e){return {type:e.type,at:Number(e.at)||Date.now(),detail:String(e.detail||"").slice(0,80)};}) : [],
+      account: obj.account&&validEmail(obj.account.email)?{name:String(obj.account.name||'').slice(0,40),email:normalizeEmail(obj.account.email),createdAt:Number(obj.account.createdAt)||null,verifiedAt:Number(obj.account.verifiedAt)||null}:null, mandates: Array.isArray(obj.mandates)?obj.mandates.slice(0,50).filter(function(m){return m&&Array.isArray(m.scopes);}).map(function(m){var x=makeMandate(m,Number(m.createdAt)||Date.now());x.id=String(m.id||x.id).slice(0,40);x.expiresAt=Number(m.expiresAt)||x.expiresAt;x.revokedAt=m.revokedAt?Number(m.revokedAt):null;return x;}):[], programs: Array.isArray(obj.programs)?obj.programs.slice(0,50).map(function(pr){return{name:String((pr&&pr.name)||"").slice(0,60),slug:programSlug(pr&&pr.name),purpose:String((pr&&pr.purpose)||"").slice(0,160),createdAt:Number(pr&&pr.createdAt)||Date.now(),channel:String((pr&&pr.channel)||"event").slice(0,24),days:[7,30,90].indexOf(Number(pr&&pr.days))>=0?Number(pr.days):30,scopes:Array.isArray(pr&&pr.scopes)?pr.scopes.filter(function(x){return ["eligibility-check","task-verify","claim-reminder","profile-share"].indexOf(x)>=0;}):[]};}).filter(function(pr){return pr.name;}):[], policyTestedAt:Number(obj.policyTestedAt)||null, receiptDownloadedAt:Number(obj.receiptDownloadedAt)||null, claimRefs: Array.isArray(obj.claimRefs) ? obj.claimRefs.slice(0, 50).map(function(r){return {ref:validClaimRef(r&&r.ref),campaign:String((r&&r.campaign)||"").slice(0,60),at:Number(r&&r.at)||Date.now()};}).filter(function(r){return !!r.ref;}) : []
     };
   }
   function validClaimRef(ref){
@@ -263,11 +263,75 @@
       if(m.disclosure.indexOf("handle")>=0)shared.push("handle");}
     return{shared:shared,notShared:["email","wallet history","precise location"],never:["seed phrase","private key","password","government ID"]};}
   function programSlug(name){return String(name||"program").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48)||"program";}
-  function organizerMetrics(programs,events,receipts){
+  function organizerMetrics(programs,events,receipts,mandates){
     var agg=aggregateReceipts(receipts||[]);var f=funnel2(events||[]);
-    return{programs:(programs||[]).length,uniquePassports:f.passports,activeMandates:0,checkins:f.checkins,repeatCheckins:Math.max(0,f.checkins-f.campaigns),
+    return{programs:(programs||[]).length,uniquePassports:f.passports,activeMandates:(mandates||[]).filter(function(m){return mandateStatus(m)==="active";}).length,checkins:f.checkins,repeatCheckins:Math.max(0,f.checkins-f.campaigns),
     receipts:agg.receipts,selfReported:agg,terminal3Verified:{passports:0,mandates:0,checkins:0},label:(agg.passports>=3?"traction":"early validation")};}
-  var api = { SCOPES:SCOPES, normalizeEmail:normalizeEmail, validEmail:validEmail, makeMandate:makeMandate, mandateStatus:mandateStatus, policyCheckMandate:policyCheckMandate, disclosureFor:disclosureFor, programSlug:programSlug, organizerMetrics:organizerMetrics, policyCheck:policyCheck, permissionReceipt:permissionReceipt, makeTractionReceipt:makeTractionReceipt, sanitizeReceipt:sanitizeReceipt, aggregateReceipts:aggregateReceipts, shareUrls:shareUrls, validClaimRef:validClaimRef, tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
+
+  function activationPath(state){
+    state=state||{}; var ev=state.events||[];
+    var steps=[
+      {key:"passport",label:"Create passport",done:!!state.passport,view:"passport"},
+      {key:"mandate",label:"Activate a narrow mandate",done:grantActive(state.grant),view:"mandate"},
+      {key:"policy",label:"Test the policy boundary",done:!!state.policyTestedAt,view:"mandate"},
+      {key:"checkin",label:"First program check-in",done:ev.some(function(e){return e.type==="checkin";}),view:"activity"},
+      {key:"receipt",label:"Download anonymous receipt",done:!!state.receiptDownloadedAt,view:"activity"}];
+    var done=steps.filter(function(x){return x.done;}).length;
+    var next=steps.filter(function(x){return !x.done;})[0]||null;
+    return {steps:steps,done:done,total:steps.length,pct:Math.round(done/steps.length*100),next:next};
+  }
+  function todaySummary(state,now){
+    state=state||{}; now=now==null?Date.now():now;
+    var ms=state.mandates||[];
+    var active=ms.filter(function(m){return mandateStatus(m,now)==="active";});
+    var expiring=active.slice().sort(function(a,b){return a.expiresAt-b.expiresAt;})[0]||null;
+    var camps={}; (state.events||[]).forEach(function(e){if(e.type==="checkin")camps[String(e.detail||"")]=e.at;});
+    var programs=(state.programs||[]).map(function(pr){return {name:pr.name,eligible:!duplicateCheckin(state.events,pr.name,now),lastCheckin:camps[pr.name]||null};});
+    var nextProgram=programs.filter(function(x){return x.eligible;})[0]||null;
+    return {activeMandates:active.length,totalMandates:ms.length,
+      soonestExpiry:expiring?{agent:expiring.agent,expiresAt:expiring.expiresAt,days:Math.max(0,Math.ceil((expiring.expiresAt-now)/86400000))}:null,
+      programs:programs,nextProgram:nextProgram,
+      canCheckin:!!(state.passport&&grantActive(state.grant,now)&&(grantAllows(state.grant,"eligibility-check",now)||grantAllows(state.grant,"task-verify",now)))};
+  }
+  function cloneProgram(programs,slug,now){
+    var src=(programs||[]).filter(function(pr){return pr.slug===slug;})[0]; if(!src)return null;
+    var base=src.name+" copy", name=base, i=2;
+    while((programs||[]).some(function(pr){return pr.slug===programSlug(name);})){name=base+" "+i;i++;}
+    return {name:name.slice(0,60),slug:programSlug(name),purpose:src.purpose||"",channel:src.channel||"event",days:src.days||30,scopes:(src.scopes||[]).slice(),createdAt:now==null?Date.now():now,clonedFrom:src.slug};
+  }
+  function verifyReceipt(obj,now){
+    if(!obj||typeof obj!=="object")return {valid:false,reason:"Not a receipt object."};
+    if(obj.type==="agent-passport-traction-receipt"){
+      var c=sanitizeReceipt(obj); if(!c)return {valid:false,reason:"Traction receipt failed structural checks."};
+      return {valid:true,kind:"traction",mode:"self-reported-local",summary:c.receipts===undefined?c.passports+" passports · "+c.grants+" mandates · "+c.checkins+" check-ins · "+c.campaigns+" programs":"",counts:c,
+        warning:"Anonymous aggregate, self-reported. Not an official Terminal 3 DID count."};
+    }
+    if(obj.type==="agent-passport-permission-receipt"){
+      if(!/^passport:local:[0-9a-f]{16}$/.test(String(obj.passportId||"")))return {valid:false,reason:"Permission receipt has no valid local passport ID (official did:t3n is not claimed here)."};
+      var actions=(obj.actions||[]).filter(function(a){return ["eligibility-check","task-verify","claim-reminder","profile-share"].indexOf(a)>=0;});
+      var exp=Date.parse(obj.expiresAt||"");
+      var status=obj.status==="revoked"?"revoked":(exp&&(now==null?Date.now():now)>=exp?"expired":String(obj.status||"unknown"));
+      return {valid:true,kind:"permission",mode:"local-until-terminal3-activation",status:status,agent:String(obj.agent||"").slice(0,40),actions:actions,
+        expiresAt:obj.expiresAt||null,maySee:Array.isArray(obj.campaignMaySee)?obj.campaignMaySee.slice(0,8):[],neverShared:Array.isArray(obj.neverShared)?obj.neverShared.slice(0,8):[],
+        warning:"Human-readable mandate record. Not a credential, signature, or official did:t3n."};
+    }
+    return {valid:false,reason:"Unknown receipt type."};
+  }
+  function outcomeSummary(events){
+    var out={smooth:0,friction:0,blocked:0,total:0};
+    (events||[]).forEach(function(e){if(e.type!=="outcome")return;var k=String(e.detail||"").split(":")[0];if(out[k]!=null){out[k]++;out.total++;}});
+    ["smooth","friction","blocked"].forEach(function(k){out[k+"Pct"]=out.total?Math.round(out[k]/out.total*100):0;});
+    return out;
+  }
+  function embedSnippet(agg,url,now){
+    agg=agg||{}; var u=String(url||"").replace(/"/g,"");
+    var line=(agg.passports||0)+" passports · "+(agg.grants||0)+" mandates · "+(agg.checkins||0)+" check-ins · "+(agg.campaigns||0)+" programs";
+    return '<div style="font-family:system-ui;border:1px solid #b9c4bc;border-top:4px solid #315c52;padding:14px 16px;max-width:420px">'
+      +'<b>Agent Passport traction</b><br>'+line
+      +'<br><small>Anonymous aggregate · self-reported local evidence · '+new Date(now==null?Date.now():now).toISOString().slice(0,10)+' · no reward promised</small>'
+      +(u?'<br><a href="'+u+'">Open Agent Passport</a>':"")+'</div>';
+  }
+  var api = { activationPath:activationPath, todaySummary:todaySummary, cloneProgram:cloneProgram, verifyReceipt:verifyReceipt, outcomeSummary:outcomeSummary, embedSnippet:embedSnippet, SCOPES:SCOPES, normalizeEmail:normalizeEmail, validEmail:validEmail, makeMandate:makeMandate, mandateStatus:mandateStatus, policyCheckMandate:policyCheckMandate, disclosureFor:disclosureFor, programSlug:programSlug, organizerMetrics:organizerMetrics, policyCheck:policyCheck, permissionReceipt:permissionReceipt, makeTractionReceipt:makeTractionReceipt, sanitizeReceipt:sanitizeReceipt, aggregateReceipts:aggregateReceipts, shareUrls:shareUrls, validClaimRef:validClaimRef, tractionReport:tractionReport, tractionCsv:tractionCsv, referralView:referralView, launchKit:launchKit, grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PassportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

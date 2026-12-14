@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Passport — delegated authorization for AI agents</title>
 <meta name="description" content="A reusable passport and mandate layer for AI agents: scoped permission, selective disclosure, expiry, revocation, and auditable usage evidence — without handing over private data.">
-<link rel="stylesheet" href="style.css?v=2.5.0">
+<link rel="stylesheet" href="style.css?v=2.6.0">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#315c52">
@@ -26,7 +26,7 @@
     <button type="button" data-view="account" class="auth-only hidden">Account</button>
     <a href="#model" class="auth-only hidden">Model</a>
   </nav>
-  <div class="top-actions"><span class="badge" id="t3Status">v2.5.0 · Local mode until T3 activation</span></div>
+  <div class="top-actions"><span class="badge" id="t3Status">v2.6.0 · Local mode until T3 activation</span></div>
 </header>
 <main class="shell">
   <section class="intro">
@@ -43,6 +43,7 @@
       <p class="refbanner hidden" id="refBanner" aria-live="polite"></p>
       <p class="refbanner hidden" id="demoBanner" aria-live="polite"></p>
       <div class="nextstrip" id="nextStrip" aria-live="polite"></div>
+      <div class="activation auth-only hidden" id="activationPath" aria-label="Activation path"></div>
       <div class="stats auth-only hidden" id="stats" aria-label="Local usage statistics"></div>
       <div class="benefits"><span>Email account, one passport</span><span>Selective disclosure</span><span>Auditable receipts</span><span>Revocable at any time</span></div>
     </aside>
@@ -127,7 +128,8 @@
   </section>
 
   <section class="panel hidden" data-panel="activity">
-    <h2>Use it again — and prove repeat use</h2>
+    <h2>Today</h2><div id="todayOut" class="out" aria-live="polite"></div>
+    <h3>Use it again — and prove repeat use</h3>
     <p class="sub">Traction is not a signup count. The meaningful signal is the same passport returning across sessions and programs, under an active mandate, without duplicate spam.</p>
     <div class="chips" role="group" aria-label="Program quick picks">
       <button type="button" class="chip" data-campaign="Community onboarding">Onboarding</button>
@@ -136,7 +138,7 @@
     </div>
     <label><span>Program / task name</span><input id="campaign" maxlength="60" placeholder="e.g. Community onboarding"></label>
     <button class="btn primary wide" id="checkinBtn" type="button">Check in with passport</button>
-    <div id="checkinOut" class="out" aria-live="polite"></div>
+    <div id="checkinOut" class="out" aria-live="polite"></div><div id="outcomeOut" class="out" aria-live="polite"></div>
 
     <h3>Claim receipt (optional)</h3>
     <p class="sub">Attach a public claim link or transaction reference as evidence. It stays labelled <b>user-submitted and unverified</b> until Terminal 3 activation. Never paste a seed phrase or private key.</p>
@@ -151,6 +153,10 @@
     <div class="row wrap"><button class="btn primary slim" id="eventShareBtn" type="button">Share program</button><button class="btn secondary slim" id="eventLinkBtn" type="button">Copy program link</button><button class="btn secondary slim" id="eventCardBtn" type="button">Program card PNG</button><button class="btn ghost slim" id="proofBtn" type="button">Copy usage evidence</button><button class="btn secondary slim" id="launchKitBtn" type="button">Download launch kit</button></div>
     <div class="row wrap" aria-label="One-tap sharing"><button class="btn ghost slim" data-shareto="telegram" type="button">Share Telegram</button><button class="btn ghost slim" data-shareto="whatsapp" type="button">Share WhatsApp</button><button class="btn ghost slim" data-shareto="x" type="button">Share X</button></div>
     <div class="row wrap"><button class="btn secondary slim" id="receiptBtn" type="button">Download my anonymous traction receipt</button><label class="btn ghost slim filebtn">Import participant receipts<input type="file" id="receiptFile" accept="application/json,.json" multiple hidden></label></div>
+    <h3>Receipt verifier</h3><p class="sub">Anyone can inspect a shared permission or traction receipt here. Verification is structural and local: it shows scope, status, and expiry, exposes no private participant details, and never upgrades a local receipt into an official did:t3n.</p>
+    <label class="btn secondary slim filebtn">Verify a receipt JSON<input type="file" id="verifyFile" accept="application/json,.json" hidden></label>
+    <button class="btn ghost slim" id="embedBtn" type="button">Copy embeddable traction panel</button>
+    <div id="verifyOut" class="out" aria-live="polite"></div>
     <div id="aggregateOut" class="out" aria-live="polite"></div>
     <p class="sub" id="eventOut" aria-live="polite"></p>
     <h3>Organizer programs &amp; private dashboard</h3><p class="sub">Create a program, share its link, and see only your own aggregate traction here. Verified Terminal 3 activity is always shown separately from self-reported local activity.</p><label><span>Program purpose</span><input id="programPurpose" maxlength="160" placeholder="e.g. Member onboarding with scoped agent mandates"></label><button class="btn secondary slim" id="programBtn" type="button">Create program</button><div id="dashboardOut" class="out" aria-live="polite"></div><h3>Activity</h3><ul class="activity" id="activity"></ul>
@@ -194,8 +200,8 @@
 
   </div>
 </main>
-<footer>v2.5.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
-<script src="logic.js?v=2.5.0"></script>
-<script src="app.js?v=2.5.0"></script>
+<footer>v2.6.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
+<script src="logic.js?v=2.6.0"></script>
+<script src="app.js?v=2.6.0"></script>
 </body>
 </html>

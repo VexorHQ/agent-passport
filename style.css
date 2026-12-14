@@ -159,3 +159,12 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:16px 12px 2
 
 .linkbtn{appearance:none;border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--accent-dark);text-decoration:underline;cursor:pointer}
 @media(max-width:760px){.topnav button{font-size:12.5px;padding:11px 2px 9px}}
+
+/* v2.6 activation path + today */
+.activation{margin:14px 0 0;background:var(--surface);border:1px solid var(--line);padding:14px}
+.apath{list-style:none;margin:0 0 12px;padding:0}
+.apath li{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--muted)}
+.apath li:last-child{border-bottom:0}
+.apath li span{flex:none;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-dark);background:var(--accent-soft);padding:3px 7px}
+.apath li.done{color:var(--ink)}
+.apath li.done span{background:var(--accent);color:#fff}
