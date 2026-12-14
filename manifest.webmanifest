@@ -4,7 +4,14 @@
   "description": "Delegated, private, revocable permission for AI agents. No reward promised.",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#f4f7fb",
-  "theme_color": "#16181d",
-  "icons": [{ "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "background_color": "#ecefec",
+  "theme_color": "#315c52",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }

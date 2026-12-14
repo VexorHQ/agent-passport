@@ -55,7 +55,7 @@ $("createBtn").addEventListener("click", function () {
 });
 
 $("grantBtn").addEventListener("click", function () {
-  if (!state.passport) { $("grantOut").innerHTML = "<p class='warn'>Create a passport first (step 1).</p>"; showStep(1); return; }
+  if (!state.passport) { $("grantOut").innerHTML = "<p class='warn'>Create a passport first, in the Workspace.</p>"; showStep(1); return; }
   var actions = Array.prototype.map.call(document.querySelectorAll(".act:checked"), function (c) { return c.value; });
   if (!actions.length) { $("grantOut").innerHTML = "<p class='warn'>Select at least one allowed action.</p>"; return; }
   state.grant = L.makeGrant({ agent: $("agentName").value, actions: actions, days: Number($("expiryDays").value) });
@@ -67,8 +67,8 @@ $("revokeBtn").addEventListener("click", function () {
 
 $("checkinBtn").addEventListener("click", function () {
   if (!state.passport) { $("checkinOut").innerHTML = "<p class='warn'>Create a passport first.</p>"; showStep(1); return; }
-  if (!L.grantActive(state.grant)) { $("checkinOut").innerHTML = "<p class='warn'>The agent mandate is inactive, revoked, or expired. Activate it in step 2.</p>"; showStep(2); return; }
-  if (!L.grantAllows(state.grant, "eligibility-check") && !L.grantAllows(state.grant, "task-verify")) { $("checkinOut").innerHTML = "<p class='warn'>This mandate covers reminders/profile only, not eligibility checks or task verification. Update it in step 2.</p>"; showStep(2); return; }
+  if (!L.grantActive(state.grant)) { $("checkinOut").innerHTML = "<p class='warn'>The agent mandate is inactive, revoked, or expired. Activate it in the Mandate view.</p>"; showStep(2); return; }
+  if (!L.grantAllows(state.grant, "eligibility-check") && !L.grantAllows(state.grant, "task-verify")) { $("checkinOut").innerHTML = "<p class='warn'>This mandate covers reminders/profile only, not eligibility checks or task verification. Update it in the Mandate view.</p>"; showStep(2); return; }
   var campaign = $("campaign").value.trim().slice(0, 60) || "Campaign check-in";
   if (L.duplicateCheckin(state.events, campaign)) { $("checkinOut").innerHTML = "<p class='warn'>Already checked in to this program within 24 hours. Return tomorrow or use another program — traction must be real repeat use, not spam.</p>"; return; }
   ev("checkin", campaign);
@@ -113,23 +113,21 @@ document.addEventListener("click", function (e) {
 });
 function drawLogo(x, px, py, s) {
   x.save(); x.translate(px, py); x.scale(s / 64, s / 64);
-  x.fillStyle = "#16181d"; x.beginPath(); x.roundRect(5, 4, 54, 56, 9); x.fill();
-  x.fillStyle = "#b3402a"; x.beginPath(); x.roundRect(5, 4, 9, 56, 4.5); x.fill();
-  x.strokeStyle = "#f4f1ea"; x.lineWidth = 3.4; x.beginPath(); x.arc(36, 29, 13, 0, 7); x.stroke();
-  x.lineWidth = 2.4; x.beginPath(); x.ellipse(36, 29, 6, 13, 0, 0, 7); x.stroke();
-  x.beginPath(); x.moveTo(23.5, 24.5); x.lineTo(48.5, 24.5); x.moveTo(23.5, 33.5); x.lineTo(48.5, 33.5); x.stroke();
-  x.fillStyle = "#b3402a"; x.beginPath(); x.arc(36, 29, 3.6, 0, 7); x.fill();
-  x.beginPath(); x.arc(50, 49, 8.5, 0, 7); x.fill();
-  x.strokeStyle = "#f4f1ea"; x.lineWidth = 2.8; x.lineCap = "round"; x.lineJoin = "round";
-  x.beginPath(); x.moveTo(46.2, 49.2); x.lineTo(48.9, 51.9); x.lineTo(53.9, 46.5); x.stroke();
+  x.fillStyle = "#315c52"; x.beginPath(); x.roundRect(4, 4, 56, 56, 3); x.fill();
+  x.strokeStyle = "#ffffff"; x.lineWidth = 3.6; x.beginPath(); x.arc(32, 30, 15, 0, 7); x.stroke();
+  x.lineWidth = 2.5; x.beginPath(); x.ellipse(32, 30, 7, 15, 0, 0, 7); x.stroke();
+  x.beginPath(); x.moveTo(17.5, 24.5); x.lineTo(46.5, 24.5); x.moveTo(17.5, 35.5); x.lineTo(46.5, 35.5); x.stroke();
+  x.fillStyle = "#ffffff"; x.beginPath(); x.arc(32, 30, 3.8, 0, 7); x.fill();
+  x.fillRect(42, 42, 18, 18);
+  x.strokeStyle = "#315c52"; x.lineWidth = 3.2; x.lineCap = "square"; x.lineJoin = "miter";
+  x.beginPath(); x.moveTo(46.2, 51.2); x.lineTo(49.6, 54.6); x.lineTo(55.4, 48.4); x.stroke();
   x.restore();
 }
 function downloadCard() {
   var c = document.createElement("canvas"); c.width = 1080; c.height = 620;
   var x = c.getContext("2d");
-  var g = x.createLinearGradient(0, 0, 1080, 620); g.addColorStop(0, "#111827"); g.addColorStop(1, "#3a241c");
-  x.fillStyle = g; x.fillRect(0, 0, 1080, 620);
-  x.strokeStyle = "rgba(244,241,234,.35)"; x.setLineDash([8,8]); x.lineWidth=2; x.strokeRect(28,28,1024,564); x.setLineDash([]); drawLogo(x, 920, 52, 96);
+  x.fillStyle = "#1d2b26"; x.fillRect(0, 0, 1080, 620);
+  x.strokeStyle = "rgba(255,255,255,.28)"; x.lineWidth=2; x.strokeRect(28,28,1024,564); x.fillStyle = "#315c52"; x.fillRect(28,28,1024,10); drawLogo(x, 920, 52, 96);
   x.fillStyle = "#fff"; x.font = "800 54px system-ui"; x.fillText("Agent Passport", 64, 110);
   x.font = "600 30px system-ui"; x.fillText("Delegated · Private · Revocable", 64, 162);
   x.font = "700 40px system-ui"; x.fillText(state.passport.displayName || "Passport holder", 64, 300);
@@ -196,9 +194,8 @@ $("eventCardBtn").addEventListener("click", function () { var d = eventData(); i
 function downloadEventCard(name, link) {
   var c = document.createElement("canvas"); c.width = 1080; c.height = 620;
   var x = c.getContext("2d");
-  var g = x.createLinearGradient(0, 0, 1080, 620); g.addColorStop(0, "#111827"); g.addColorStop(1, "#3a241c");
-  x.fillStyle = g; x.fillRect(0, 0, 1080, 620);
-  x.strokeStyle = "rgba(244,241,234,.35)"; x.setLineDash([8,8]); x.lineWidth=2; x.strokeRect(28,28,1024,564); x.setLineDash([]); drawLogo(x, 920, 52, 96);
+  x.fillStyle = "#1d2b26"; x.fillRect(0, 0, 1080, 620);
+  x.strokeStyle = "rgba(255,255,255,.28)"; x.lineWidth=2; x.strokeRect(28,28,1024,564); x.fillStyle = "#315c52"; x.fillRect(28,28,1024,10); drawLogo(x, 920, 52, 96);
   x.fillStyle = "#fff"; x.font = "800 52px system-ui"; x.fillText("Agent Passport", 64, 105);
   x.font = "700 44px system-ui";
   var words = String(name).split(" "), line = "", yy = 215;
@@ -248,13 +245,13 @@ function render() {
   var om=L.organizerMetrics(state.programs,state.events,[]); om.activeMandates=ms.filter(function(m){return L.mandateStatus(m)==="active";}).length;
   $("dashboardOut").innerHTML="<div class='card'><span class='tag'>PRIVATE ORGANIZER DASHBOARD · "+esc(om.label.toUpperCase())+"</span><p>"+om.programs+" programs · "+om.uniquePassports+" unique passports · "+om.activeMandates+" active mandates · "+om.checkins+" check-ins · "+om.repeatCheckins+" repeat check-ins</p><p class='sub'>Self-reported/local only. Terminal 3-verified: 0 until activation. Headline metric = active mandates + repeat check-ins, never raw signups.</p>"+(state.programs||[]).map(function(pr){return "<p><b>"+esc(pr.name)+"</b> · /"+esc(pr.slug)+(pr.purpose?" · "+esc(pr.purpose):"")+"</p>";}).join("")+"</div>";
   var ns = L.nextStep(state);
-  $("nextStrip").innerHTML = ns === 1 ? "<b>Next step:</b> create a passport (30 seconds, no email)." :
-    ns === 2 ? "<b>Next step:</b> activate a narrow agent mandate in step 2." :
+  $("nextStrip").innerHTML = ns === 1 ? "<b>Next step:</b> sign in with email, then create your passport." :
+    ns === 2 ? "<b>Next step:</b> activate a narrow agent mandate in the Mandate view." :
     "<b>Ready to reuse:</b> check in to a program in step 3, then invite others with code " + L.refCode(state.passport.id) + ".";
   if (demoMode) { $("demoBanner").classList.remove("hidden"); $("demoBanner").textContent = "Demo mode: synthetic sample data, not a real user. Create your own passport to begin — no reward is promised."; }
   var ex = L.expiryInfo(state.grant);
-  if (ex.level === "expiring") $("nextStrip").innerHTML = "<b>Mandate expires soon:</b> " + esc(state.grant.agent) + " has " + ex.days + " days left. Renew, revoke, or download a calendar reminder in step 2.";
-  else if (ex.level === "expired") $("nextStrip").innerHTML = "<b>Mandate expired:</b> reactivate it in step 2 before the agent acts.";
+  if (ex.level === "expiring") $("nextStrip").innerHTML = "<b>Mandate expires soon:</b> " + esc(state.grant.agent) + " has " + ex.days + " days left. Renew, revoke, or download a calendar reminder in the Mandate view.";
+  else if (ex.level === "expired") $("nextStrip").innerHTML = "<b>Mandate expired:</b> reactivate it in the Mandate view before the agent acts.";
   if (incomingCampaign) { $("eventBanner").classList.remove("hidden"); $("eventBanner").textContent = (lang === "en" ? "Event: " : "Program: ") + incomingCampaign + (lang === "en" ? " — create your passport, grant limited permission, then check in. No reward promised." : " — create a passport, grant a narrow mandate, then check in. No reward promised."); }
   var streak = L.checkinStreak(state.events);
   if (streak > 1) $("nextStrip").innerHTML += " <b>Check-in streak: " + streak + " days.</b>";
