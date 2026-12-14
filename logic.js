@@ -12,6 +12,7 @@
     if (!w) return true;
     w = String(w).trim();
     if (/^(seed|mnemonic|private)/i.test(w)) return false;
+    if (/^(0x)?[0-9a-fA-F]{64}$/.test(w)) return false; // private-key-shaped, never a public address
     if (w.split(/\s+/).length >= 12) return false; // looks like a seed phrase
     return w.length >= 8 && w.length <= 80 && !/\s/.test(w);
   }
@@ -57,7 +58,7 @@
   function sanitizeImport(obj) {
     if (!obj || typeof obj !== "object") return null;
     var p = obj.passport;
-    if (p && (typeof p.id !== "string" || !isPublicWallet(p.wallet || ""))) return null;
+    if (p && (typeof p.id !== "string" || !/^passport:local:[0-9a-f]{16}$/.test(p.id) || !isPublicWallet(p.wallet || ""))) return null; // reject imported fake did:t3n claims
     return {
       passport: p ? {
         id: p.id.slice(0, 80),
@@ -130,7 +131,27 @@
   function eventLink(origin,path,campaign,ref,src){ var q=[]; if(campaign)q.push("c="+encodeURIComponent(String(campaign).slice(0,60))); if(ref)q.push("ref="+encodeURIComponent(ref)); if(src)q.push("src="+encodeURIComponent(src)); return origin+path+(q.length?"?"+q.join("&"):""); }
   function sourceCounts(events){ var out={}; (events||[]).forEach(function(e){ if(e.type!=="visit")return; var d=String(e.detail||"direct"); var k=d.indexOf("src:")===0?d.slice(4):(d.indexOf("ref:")===0?"referral":d); out[k]=(out[k]||0)+1; }); return out; }
   function proofSummary(events){ var f=funnel2(events); return "Agent Passport — bukti pemakaian lokal (bukan DID resmi Terminal 3): "+f.passports+" passport, "+f.grants+" izin agent, "+f.checkins+" check-in, "+f.campaigns+" campaign, "+f.activeDays+" hari aktif. DID unik resmi dihitung dari kredit Terminal 3 setelah aktivasi. Tidak ada janji reward."; }
-  var api = { expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
+  function grantAllows(grant,action,now){ return grantActive(grant,now)&&grant.actions.indexOf(action)>=0; }
+  function shareText(kind,lang,url,campaign){
+    var en=lang==="en", c=String(campaign||"").slice(0,60), u=String(url||"");
+    if(kind==="x") return en
+      ? "Agent Passport: give an AI agent limited, revocable permission for task checks & claim reminders — without sharing email or private data. Built for communities on @terminal3io. No reward promised. "+u
+      : "Agent Passport: beri AI agent izin terbatas yang bisa dicabut untuk cek tugas & pengingat klaim — tanpa membagikan email/data pribadi. Dibangun untuk komunitas, di atas @terminal3io. Tanpa janji reward. "+u;
+    if(kind==="event") return en
+      ? "Join "+(c||"this event")+" with Agent Passport: create your passport once, grant limited agent permission, then check in. No email or private data shared, permission is revocable, and no reward is promised. "+u
+      : "Ikut "+(c||"acara ini")+" dengan Agent Passport: buat passport sekali, beri izin agent terbatas, lalu check-in. Tanpa membagikan email/data pribadi, izin bisa dicabut, dan tidak ada janji reward. "+u;
+    return en
+      ? "Agent Passport is ready to try: create a passport once and grant an agent limited permission for task checks and claim reminders, without sharing email or private data. No airdrop or reward is promised — this is a permission & privacy tool. Permission can be revoked any time. Try it: "+u
+      : "Agent Passport sudah bisa dicoba: buat passport sekali, beri izin terbatas ke agent untuk cek tugas/pengingat klaim, tanpa membagikan email atau data pribadi. Tidak ada janji airdrop/reward — ini alat izin & privasi. Izin bisa dicabut kapan saja. Coba: "+u;
+  }
+  function checkinStreak(events,now){
+    var days={}; (events||[]).forEach(function(e){ if(e.type==="checkin") days[new Date(e.at).toISOString().slice(0,10)]=1; });
+    var d=new Date(now==null?Date.now():now); d.setUTCHours(0,0,0,0);
+    if(!days[d.toISOString().slice(0,10)]) d.setUTCDate(d.getUTCDate()-1);
+    var streak=0; while(days[d.toISOString().slice(0,10)]){ streak++; d.setUTCDate(d.getUTCDate()-1); }
+    return streak;
+  }
+  var api = { grantAllows:grantAllows, shareText:shareText, checkinStreak:checkinStreak, expiryInfo:expiryInfo, icsReminder:icsReminder, activation:activation, parseDemo:parseDemo, parseCampaign:parseCampaign, parseSrc:parseSrc, eventLink:eventLink, sourceCounts:sourceCounts, proofSummary:proofSummary, passportId: passportId, isPublicWallet: isPublicWallet, makeGrant: makeGrant, grantActive: grantActive, disclosure: disclosure, funnel: funnel, funnel2:funnel2, sanitizeImport: sanitizeImport, refCode:refCode, parseRef:parseRef, TEMPLATES:TEMPLATES, nextStep:nextStep, daysLeft:daysLeft, duplicateCheckin:duplicateCheckin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PassportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);
