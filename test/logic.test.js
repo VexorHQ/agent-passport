@@ -186,3 +186,13 @@ t("combined source and referral attribution", () => {
 });
 
 console.log(n + "/" + n + " tests passed");
+// PRD v2
+assert(L.validEmail(" A@B.co ")&&!L.validEmail("nope"),"email normalize/validate");
+var md=L.makeMandate({agent:"A",scopes:["eligibility_check","transfer_assets"],disclosure:["display_name","email"],days:7},1000);
+assert(md.scopes.length===1&&md.disclosure.length===1,"mandate controlled scopes/disclosure");
+assert(L.policyCheckMandate(md,"transfer_assets",2000).allowed===false,"transfer blocked");
+assert(L.policyCheckMandate(md,"eligibility_check",2000).allowed===true,"mandate allowed");
+md.revokedAt=3000;assert(L.mandateStatus(md,4000)==="revoked"&&!L.policyCheckMandate(md,"eligibility_check",4000).allowed,"revoke fails closed");
+assert(L.programSlug("Member Program!")==="member-program","program slug");
+assert(L.organizerMetrics([{name:"P"}],[],[]).terminal3Verified.checkins===0,"verified split honest");
+console.log("PRD v2 tests passed");

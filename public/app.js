@@ -13,7 +13,7 @@ function load() {
     var raw = JSON.parse(localStorage.getItem(KEY) || "null");
     if (raw) { var s = L.sanitizeImport(raw); if (s) return s; }
   } catch (e) {}
-  return { passport: null, grant: null, events: [], claimRefs: [] };
+  return { passport: null, grant: null, events: [], claimRefs: [], account:null, mandates:[], programs:[] };
 }
 var saveFailed = false;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; } catch (e) { saveFailed = true; } }
@@ -36,6 +36,7 @@ document.querySelectorAll("[data-step]").forEach(function (b) {
 
 $("createBtn").addEventListener("click", function () {
   var wallet = $("wallet").value.trim();
+  if(!state.passport && !(state.account&&state.account.verifiedAt)){ $("passportOut").innerHTML="<p class='warn'>Sign in with email first (Account section above).</p>"; document.getElementById("account").scrollIntoView({behavior:"smooth"}); return; }
   if (!$("consent").checked) { $("passportOut").innerHTML = "<p class='warn'>Tick consent first.</p>"; return; }
   if (!L.isPublicWallet(wallet)) { $("passportOut").innerHTML = "<p class='warn'>Invalid wallet. Use a public address only — never a seed phrase or private key.</p>"; return; }
   var isNew = !state.passport;
@@ -58,10 +59,10 @@ $("grantBtn").addEventListener("click", function () {
   var actions = Array.prototype.map.call(document.querySelectorAll(".act:checked"), function (c) { return c.value; });
   if (!actions.length) { $("grantOut").innerHTML = "<p class='warn'>Select at least one allowed action.</p>"; return; }
   state.grant = L.makeGrant({ agent: $("agentName").value, actions: actions, days: Number($("expiryDays").value) });
-  save(); ev("grant", state.grant.agent);
+  state.mandates=state.mandates||[]; var map={"eligibility-check":"eligibility_check","task-verify":"task_verify","claim-reminder":"deadline_reminder","profile-share":"basic_profile_share"}; state.mandates.push(L.makeMandate({agent:state.grant.agent,program:$("campaign")?$("campaign").value:"",scopes:actions.map(function(a){return map[a];}),disclosure:[$("shareName").checked?"display_name":null,$("shareRegion").checked?"region":null].filter(Boolean),days:Number($("expiryDays").value)})); save(); ev("grant", state.grant.agent);
 });
 $("revokeBtn").addEventListener("click", function () {
-  if (state.grant && !state.grant.revoked) { state.grant.revoked = true; save(); ev("revoke", state.grant.agent); }
+  if (state.grant && !state.grant.revoked) { state.grant.revoked = true; (state.mandates||[]).forEach(function(m){if(!m.revokedAt)m.revokedAt=Date.now();}); save(); ev("revoke", state.grant.agent); }
 });
 
 $("checkinBtn").addEventListener("click", function () {
@@ -160,7 +161,7 @@ $("exportCsv").addEventListener("click", function () {
 $("wipeBtn").addEventListener("click", function () {
   if (!confirm("Delete the passport, mandate, and activity from this device?")) return;
   localStorage.removeItem(KEY);
-  state = { passport: null, grant: null, events: [], claimRefs: [] };
+  state = { passport: null, grant: null, events: [], claimRefs: [], account:null, mandates:[], programs:[] };
   formFilled = false;
   ["displayName", "wallet", "region", "campaign"].forEach(function (id) { $(id).value = ""; });
   $("consent").checked = false;
@@ -234,8 +235,18 @@ $("receiptFile").addEventListener("change", function () {
   });
   this.value = "";
 });
+
+var pendingCode=null,pendingEmail="";
+$("emailCodeBtn").addEventListener("click",function(){var e=L.normalizeEmail($("email").value);if(!L.validEmail(e)){$("accountOut").innerHTML="<p class='warn'>Enter a valid email address.</p>";return;}pendingEmail=e;pendingCode=String(Math.floor(100000+Math.random()*900000));$("emailInbox").innerHTML="<div class='card'><span class='tag'>LOCAL PREVIEW INBOX</span><p>Your one-time code for <b>"+esc(e)+"</b> is <b>"+pendingCode+"</b>. Real email delivery starts when the auth backend is connected.</p></div>";});
+$("emailVerifyBtn").addEventListener("click",function(){if(!pendingCode||$("emailCode").value.trim()!==pendingCode){$("accountOut").innerHTML="<p class='warn'>Code does not match. Request a new code.</p>";return;}state.account={email:pendingEmail,verifiedAt:Date.now()};pendingCode=null;save();render();});
+$("signOutBtn").addEventListener("click",function(){state.account=null;save();render();});
+$("programBtn").addEventListener("click",function(){var name=$("eventName").value.trim().slice(0,60);if(!name){$("dashboardOut").innerHTML="<p class='warn'>Enter a program name in Organizer mode first.</p>";return;}state.programs=state.programs||[];if(!state.programs.some(function(pr){return pr.slug===L.programSlug(name);}))state.programs.push({name:name,slug:L.programSlug(name),purpose:$("programPurpose").value.trim().slice(0,160),createdAt:Date.now()});save();render();});
 function render() {
   var f = L.funnel2(state.events);
+  $("accountOut").innerHTML=state.account&&state.account.verifiedAt?"<p class='ok'>Signed in as <b>"+esc(state.account.email)+"</b> (local preview account).</p>":"<p class='sub'>Not signed in.</p>";
+  var ms=state.mandates||[]; $("mandatesOut").innerHTML=ms.length?"<h3>Your mandates ("+ms.length+")</h3>"+ms.slice().reverse().map(function(m){return "<div class='card'><span class='tag "+(L.mandateStatus(m)==="active"?"on":"off")+"'>"+L.mandateStatus(m).toUpperCase()+"</span><p><b>"+esc(m.agent)+"</b> · "+m.scopes.map(esc).join(", ")+"</p><p class='sub'>Disclosure: "+(m.disclosure.join(", ")||"passport id only")+" · expires "+new Date(m.expiresAt).toLocaleDateString("en-GB")+"</p></div>";}).join(""):"";
+  var om=L.organizerMetrics(state.programs,state.events,[]); om.activeMandates=ms.filter(function(m){return L.mandateStatus(m)==="active";}).length;
+  $("dashboardOut").innerHTML="<div class='card'><span class='tag'>PRIVATE ORGANIZER DASHBOARD · "+esc(om.label.toUpperCase())+"</span><p>"+om.programs+" programs · "+om.uniquePassports+" unique passports · "+om.activeMandates+" active mandates · "+om.checkins+" check-ins · "+om.repeatCheckins+" repeat check-ins</p><p class='sub'>Self-reported/local only. Terminal 3-verified: 0 until activation. Headline metric = active mandates + repeat check-ins, never raw signups.</p>"+(state.programs||[]).map(function(pr){return "<p><b>"+esc(pr.name)+"</b> · /"+esc(pr.slug)+(pr.purpose?" · "+esc(pr.purpose):"")+"</p>";}).join("")+"</div>";
   var ns = L.nextStep(state);
   $("nextStrip").innerHTML = ns === 1 ? "<b>Next step:</b> create a passport (30 seconds, no email)." :
     ns === 2 ? "<b>Next step:</b> activate a narrow agent mandate in step 2." :
