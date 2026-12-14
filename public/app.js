@@ -27,10 +27,22 @@ function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
 var currentView="signin";
+function isAuthed(){return !!(state.account&&state.account.verifiedAt);}
+function syncAuthUI(){
+  var a=isAuthed();
+  document.body.classList.toggle("guest",!a);
+  document.body.classList.toggle("authed",a);
+  document.querySelectorAll(".auth-only").forEach(function(el){el.classList.toggle("hidden",!a);});
+  document.querySelectorAll(".guest-only").forEach(function(el){el.classList.toggle("hidden",a);});
+}
 function showView(v){
+  // Guest gate: every page except Sign in / Sign up requires an account session.
+  if(!isAuthed()&&v!=="signin"&&v!=="signup") v="signin";
+  if(isAuthed()&&(v==="signin"||v==="signup")) v=state.passport?"mandate":"passport";
+  syncAuthUI();
   currentView=v;
   document.querySelectorAll("[data-panel]").forEach(function(p){p.classList.toggle("hidden",p.getAttribute("data-panel")!==v);});
-  document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-view")===v||(v==="account"&&b.getAttribute("data-view")==="signin"));});
+  document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-view")===v);});
   var panel=document.querySelector('[data-panel="'+v+'"]');
   if(panel) panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -40,7 +52,7 @@ document.addEventListener("click",function(e){var g=e.target.closest?e.target.cl
 
 $("createBtn").addEventListener("click", function () {
   var wallet = $("wallet").value.trim();
-  if(!state.passport && !(state.account&&state.account.verifiedAt)){ $("passportOut").innerHTML="<p class='warn'>Create an account or sign in first.</p>"; showView("signup"); return; }
+  if(!isAuthed()){ $("passportOut").innerHTML="<p class='warn'>Create an account or sign in first.</p>"; showView("signup"); return; }
   if (!$("consent").checked) { $("passportOut").innerHTML = "<p class='warn'>Tick consent first.</p>"; return; }
   if (!L.isPublicWallet(wallet)) { $("passportOut").innerHTML = "<p class='warn'>Invalid wallet. Use a public address only — never a seed phrase or private key.</p>"; return; }
   var isNew = !state.passport;
@@ -97,7 +109,7 @@ $("importFile").addEventListener("change", function () {
     try {
       var clean = L.sanitizeImport(JSON.parse(txt));
       if (!clean) throw new Error("invalid");
-      state = clean; formFilled = false; save(); render(); showView(state.passport?"mandate":(state.account&&state.account.verifiedAt?"passport":"signin"));
+      state = clean; formFilled = false; save(); render(); showView(isAuthed()?(state.passport?"mandate":"passport"):"signin");
       $("shareOut").textContent = "Backup imported.";
     } catch (e) { $("shareOut").textContent = "Invalid backup — no data was changed."; }
   });
@@ -273,6 +285,7 @@ $("signinVerifyBtn").addEventListener("click",function(){
 $("signOutBtn").addEventListener("click",function(){if(state.account)state.account.verifiedAt=null;pendingSignin=null;pendingSignup=null;save();render();showView("signin");});
 $("programBtn").addEventListener("click",function(){var name=$("eventName").value.trim().slice(0,60);if(!name){$("dashboardOut").innerHTML="<p class='warn'>Enter a program name in Organizer mode first.</p>";return;}state.programs=state.programs||[];if(!state.programs.some(function(pr){return pr.slug===L.programSlug(name);}))state.programs.push({name:name,slug:L.programSlug(name),purpose:$("programPurpose").value.trim().slice(0,160),createdAt:Date.now()});save();render();});
 function render() {
+  syncAuthUI();
   var f = L.funnel2(state.events);
   $("accountOut").innerHTML=state.account&&state.account.verifiedAt?"<p class='ok'>Signed in as <b>"+esc(state.account.name||"")+"</b> · "+esc(state.account.email)+" (local preview account).</p>":"<p class='sub'>Not signed in.</p>";
   var ms=state.mandates||[]; $("mandatesOut").innerHTML=ms.length?"<h3>Your mandates ("+ms.length+")</h3>"+ms.slice().reverse().map(function(m){return "<div class='card'><span class='tag "+(L.mandateStatus(m)==="active"?"on":"off")+"'>"+L.mandateStatus(m).toUpperCase()+"</span><p><b>"+esc(m.agent)+"</b> · "+m.scopes.map(esc).join(", ")+"</p><p class='sub'>Disclosure: "+(m.disclosure.join(", ")||"passport id only")+" · expires "+new Date(m.expiresAt).toLocaleDateString("en-GB")+"</p></div>";}).join(""):"";
@@ -348,4 +361,4 @@ if (!demoMode && !sessionStorage.getItem(KEY + "-visited")) {
 if (demoMode && !state.passport) { $("displayName").value = "Demo Operator"; $("campaign").value = "Community onboarding"; }
 if (incomingCampaign) { $("campaign").value = incomingCampaign; $("eventName").value = incomingCampaign; }
 render();
-showView(state.passport?"mandate":(state.account&&state.account.verifiedAt?"passport":"signin"));
+showView(isAuthed()?(state.passport?"mandate":"passport"):"signin");

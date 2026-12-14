@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Passport — delegated authorization for AI agents</title>
 <meta name="description" content="A reusable passport and mandate layer for AI agents: scoped permission, selective disclosure, expiry, revocation, and auditable usage evidence — without handing over private data.">
-<link rel="stylesheet" href="style.css?v=2.2.0">
+<link rel="stylesheet" href="style.css?v=2.3.0">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#315c52">
@@ -19,14 +19,15 @@
 <header class="top">
   <a class="brand" href="#"><img src="logo.svg" alt="" width="30" height="30"><span>Agent Passport<small>DELEGATED AUTHORIZATION</small></span></a>
   <nav class="topnav" aria-label="Workspace">
-    <button type="button" data-view="signin" class="active">Sign in</button>
-    <button type="button" data-view="signup">Sign up</button>
-    <button type="button" data-view="passport">Passport</button>
-    <button type="button" data-view="mandate">Mandate</button>
-    <button type="button" data-view="activity">Activity</button>
-    <a href="#model">Model</a>
+    <button type="button" data-view="signin" class="active guest-only">Sign in</button>
+    <button type="button" data-view="signup" class="guest-only">Sign up</button>
+    <button type="button" data-view="passport" class="auth-only hidden">Passport</button>
+    <button type="button" data-view="mandate" class="auth-only hidden">Mandate</button>
+    <button type="button" data-view="activity" class="auth-only hidden">Activity</button>
+    <button type="button" data-view="account" class="auth-only hidden">Account</button>
+    <a href="#model" class="auth-only hidden">Model</a>
   </nav>
-  <div class="top-actions"><span class="badge" id="t3Status">v2.2.0 · Local mode until T3 activation</span></div>
+  <div class="top-actions"><span class="badge" id="t3Status">v2.3.0 · Local mode until T3 activation</span></div>
 </header>
 <main class="shell">
   <section class="intro">
@@ -34,7 +35,7 @@
       <p class="kicker">Authorization workspace</p>
       <h1>Agents may act. People keep control.</h1>
       <p class="lead">Agent Passport is the mandate layer between a person, an AI agent, and the programs that agent serves. It records <b>who authorized what, for how long, what may be disclosed, and when permission ends</b> — without turning email, identity documents, or wallet history into the price of participation.</p>
-      <div class="hero-cta"><button class="btn primary" type="button" data-goto="signup">Create account</button><button class="btn secondary slim" type="button" data-goto="signin">Sign in</button><a class="btn ghost slim" href="#model">Read the model</a></div>
+      <div class="hero-cta"><button class="btn primary guest-only" type="button" data-goto="signup">Create account</button><button class="btn secondary slim guest-only" type="button" data-goto="signin">Sign in</button><button class="btn primary auth-only hidden" type="button" data-goto="passport">Open my passport</button><a class="btn ghost slim auth-only hidden" href="#model">Read the model</a></div>
       <p class="honest">No airdrop, reward, or eligibility is promised. This is authorization and privacy infrastructure, not a points scheme.</p>
     </div>
     <aside class="status-panel" aria-label="Authorization status">
@@ -43,7 +44,7 @@
       <p class="refbanner hidden" id="refBanner" aria-live="polite"></p>
       <p class="refbanner hidden" id="demoBanner" aria-live="polite"></p>
       <div class="nextstrip" id="nextStrip" aria-live="polite"></div>
-      <div class="stats" id="stats" aria-label="Local usage statistics"></div>
+      <div class="stats auth-only hidden" id="stats" aria-label="Local usage statistics"></div>
       <div class="benefits"><span>Email account, one passport</span><span>Selective disclosure</span><span>Auditable receipts</span><span>Revocable at any time</span></div>
     </aside>
   </section>
@@ -151,7 +152,7 @@
   </section>
 
   </div>
-  <aside class="rail"><section class="panel">
+  <aside class="rail auth-only hidden"><section class="panel">
     <h2>Traction dashboard</h2>
     <p class="sub">Local evidence for this device: activation, repeat check-ins, programs, active days, referrals, sources, and claim receipts. Official unique-DID numbers come from Terminal 3 credits after activation.</p>
     <div class="funnel" id="funnel"></div>
@@ -160,7 +161,7 @@
   </aside>
   </div>
 
-  <section class="panel" id="model">
+  <section class="panel auth-only hidden" id="model">
     <h2>The authorization model</h2>
     <div class="model-grid">
       <article><b>Identity</b><p>A reusable passport separates the person from each program. After Terminal 3 activation, the official identity is a did:t3n rather than a local label.</p></article>
@@ -188,8 +189,8 @@
 
   </div>
 </main>
-<footer>v2.2.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
-<script src="logic.js?v=2.2.0"></script>
-<script src="app.js?v=2.2.0"></script>
+<footer>v2.3.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
+<script src="logic.js?v=2.3.0"></script>
+<script src="app.js?v=2.3.0"></script>
 </body>
 </html>
