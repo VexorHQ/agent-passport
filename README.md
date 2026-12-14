@@ -50,7 +50,7 @@ person exposing private data.
     conversion rates, metric definitions, local-only scope), and the
     dashboard shows a referral conversion view with its cross-device caveat.
 
-12. **Muted passport identity + claim receipts (v1.6.0)** — redesigned as a
+12. **Muted passport identity + claim receipts (v1.7.0)** — redesigned as a
     paper passport booklet (cream, ink, one vermilion stamp accent; no
     gradients/glass), distinct from other builds. Users can save a public
     claim link/tx reference as a clearly-labelled unverified receipt;

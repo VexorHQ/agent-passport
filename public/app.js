@@ -131,12 +131,25 @@ document.addEventListener("click", function (e) {
   if (act === "card") downloadCard();
   if (act === "ics" && state.grant) download("agent-passport-reminder.ics", L.icsReminder(state.grant, state.passport.id), "text/calendar");
 });
+function drawLogo(x, px, py, s) {
+  x.save(); x.translate(px, py); x.scale(s / 64, s / 64);
+  x.fillStyle = "#16181d"; x.beginPath(); x.roundRect(5, 4, 54, 56, 9); x.fill();
+  x.fillStyle = "#b3402a"; x.beginPath(); x.roundRect(5, 4, 9, 56, 4.5); x.fill();
+  x.strokeStyle = "#f4f1ea"; x.lineWidth = 3.4; x.beginPath(); x.arc(36, 29, 13, 0, 7); x.stroke();
+  x.lineWidth = 2.4; x.beginPath(); x.ellipse(36, 29, 6, 13, 0, 0, 7); x.stroke();
+  x.beginPath(); x.moveTo(23.5, 24.5); x.lineTo(48.5, 24.5); x.moveTo(23.5, 33.5); x.lineTo(48.5, 33.5); x.stroke();
+  x.fillStyle = "#b3402a"; x.beginPath(); x.arc(36, 29, 3.6, 0, 7); x.fill();
+  x.beginPath(); x.arc(50, 49, 8.5, 0, 7); x.fill();
+  x.strokeStyle = "#f4f1ea"; x.lineWidth = 2.8; x.lineCap = "round"; x.lineJoin = "round";
+  x.beginPath(); x.moveTo(46.2, 49.2); x.lineTo(48.9, 51.9); x.lineTo(53.9, 46.5); x.stroke();
+  x.restore();
+}
 function downloadCard() {
   var c = document.createElement("canvas"); c.width = 1080; c.height = 620;
   var x = c.getContext("2d");
   var g = x.createLinearGradient(0, 0, 1080, 620); g.addColorStop(0, "#111827"); g.addColorStop(1, "#3a241c");
   x.fillStyle = g; x.fillRect(0, 0, 1080, 620);
-  x.fillStyle = "rgba(255,255,255,.14)"; x.beginPath(); x.arc(950, 60, 260, 0, 7); x.fill();
+  x.strokeStyle = "rgba(244,241,234,.35)"; x.setLineDash([8,8]); x.lineWidth=2; x.strokeRect(28,28,1024,564); x.setLineDash([]); drawLogo(x, 920, 52, 96);
   x.fillStyle = "#fff"; x.font = "800 54px system-ui"; x.fillText("Agent Passport", 64, 110);
   x.font = "600 30px system-ui"; x.fillText("Delegated · Private · Revocable", 64, 162);
   x.font = "700 40px system-ui"; x.fillText(state.passport.displayName || "Community member", 64, 300);
@@ -205,7 +218,7 @@ function downloadEventCard(name, link) {
   var x = c.getContext("2d");
   var g = x.createLinearGradient(0, 0, 1080, 620); g.addColorStop(0, "#111827"); g.addColorStop(1, "#3a241c");
   x.fillStyle = g; x.fillRect(0, 0, 1080, 620);
-  x.fillStyle = "rgba(255,255,255,.14)"; x.beginPath(); x.arc(950, 60, 260, 0, 7); x.fill();
+  x.strokeStyle = "rgba(244,241,234,.35)"; x.setLineDash([8,8]); x.lineWidth=2; x.strokeRect(28,28,1024,564); x.setLineDash([]); drawLogo(x, 920, 52, 96);
   x.fillStyle = "#fff"; x.font = "800 52px system-ui"; x.fillText("Agent Passport", 64, 105);
   x.font = "700 44px system-ui";
   var words = String(name).split(" "), line = "", yy = 215;
