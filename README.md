@@ -53,6 +53,9 @@ model confuses possession of data with permission to act.
 - Unified activation status (one headline, one primary action, explicit
   local-mode label) and a decision-style traction dashboard: KPI row,
   sentence-case funnel with stage conversion, detail folded away.
+- Activate mandate above the fold (header + sticky mobile action), compact
+  no-traction empty state instead of an all-zero dashboard, labeled readiness
+  progress, and equal template chips with a clear selected state.
 - Guided activation path (passport → mandate → policy test → check-in →
   anonymous receipt) with persisted progress and a Today view: active
   mandates, soonest expiry, and the next eligible program (24-hour duplicate

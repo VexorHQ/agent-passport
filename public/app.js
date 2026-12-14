@@ -83,6 +83,7 @@ $("createBtn").addEventListener("click", function () {
   showView("mandate");
 });
 
+$("grantBtnTop").addEventListener("click",function(){$("grantBtn").click();});
 $("grantBtn").addEventListener("click", function () {
   if (!state.passport) { $("grantOut").innerHTML = "<p class='warn'>Create a passport first.</p>"; showView("passport"); return; }
   var actions = Array.prototype.map.call(document.querySelectorAll(".act:checked"), function (c) { return c.value; });
@@ -371,7 +372,8 @@ function renderPermSummary(){
   var actions=Array.prototype.map.call(document.querySelectorAll(".act:checked"),function(c){return c.value;});
   var s=L.permissionSummary({who:state.account?state.account.name:"You",agent:$("agentName").value,actions:actions,days:Number($("expiryDays").value)});
   var rd=L.mandateReadiness({agent:$("agentName").value,actions:actions,days:Number($("expiryDays").value)});
-  el.innerHTML="<div class='readiness'><div><p class='status-label'>Mandate readiness "+rd.done+" of "+rd.total+"</p><p class='readiness-next'>"+esc(rd.next)+"</p></div><div class='readiness-bar' role='img' aria-label='Mandate readiness "+rd.done+" of "+rd.total+"'><i style='width:"+(rd.done/rd.total*100)+"%'></i></div></div><p class='status-label'>What you are authorizing</p><dl class='perm-grid'>"
+  var pct=Math.round(rd.done/rd.total*100);
+  el.innerHTML="<div class='readiness'><div class='readiness-head'><p class='status-label'>Mandate readiness · "+pct+"%</p><p class='readiness-next'>"+esc(rd.next)+" ("+rd.done+" of "+rd.total+")</p></div><div class='readiness-bar' role='progressbar' aria-valuemin='0' aria-valuemax='100' aria-valuenow='"+pct+"' aria-label='Mandate readiness'><i style='width:"+pct+"%'></i></div></div><p class='status-label'>What you are authorizing</p><dl class='perm-grid'>"
     +"<div><dt>Who delegates</dt><dd>"+esc(s.who)+"</dd></div>"
     +"<div><dt>Which agent</dt><dd>"+esc(s.agent)+"</dd></div>"
     +"<div><dt>Allowed</dt><dd>"+(s.allowed.length?s.allowed.map(esc).join("<br>"):"Nothing yet — select an action")+"</dd></div>"
@@ -414,7 +416,9 @@ function render() {
   var funnelScale = Math.max(5, f.visits, f.passports, f.grants, f.checkins, f.revokes);
   var mc=L.metricConfidence(state.events);
   var rv=L.referralView(state.events), srcs=Object.keys(L.sourceCounts(state.events)).map(function(k){return k+" "+L.sourceCounts(state.events)[k];}).join(", ")||"direct";
-  $("funnel").innerHTML =
+  if(L.tractionEmpty(state.events)){
+    $("funnel").innerHTML="<div class='traction-empty'><p><b>No traction yet on this device.</b></p><p class='sub'>Activate a mandate, then check in to a program. Repeat check-ins — not signups — are the signal. Official unique-DID counts come from Terminal 3 credits after activation.</p><button type='button' class='btn primary slim' data-goto='mandate'>Activate a mandate</button></div>";
+  } else $("funnel").innerHTML =
     "<div class='kpi-grid'>"+
     "<div><b>"+esc(mc.completion)+"</b><span>"+(mc.early?"Check-ins":"Completion")+"</span></div>"+
     "<div><b>"+esc(mc.returnRate)+"</b><span>"+(mc.early?"Active days":"Return")+"</span></div>"+

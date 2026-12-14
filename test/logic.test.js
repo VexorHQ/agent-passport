@@ -308,3 +308,11 @@ console.log("PRD v2 tests passed");
   assert.strictEqual(r.ready,true); assert.strictEqual(r.next,"Ready to activate");
   console.log("v3.2 tests passed");
 })();
+
+// v3.3 visual audit: compact traction empty state
+(function(){
+  assert.strictEqual(L.tractionEmpty([]),true);
+  assert.strictEqual(L.tractionEmpty([{type:"visit",at:Date.now()}]),true,"visits alone are not traction");
+  assert.strictEqual(L.tractionEmpty([{type:"checkin",at:Date.now(),detail:"P"}]),false);
+  console.log("v3.3 tests passed");
+})();
