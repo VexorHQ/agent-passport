@@ -250,35 +250,62 @@ $("receiptFile").addEventListener("change", function () {
 });
 
 var pendingSignup=null,pendingSignin=null;
-function sendCode(email,inboxId){
+function previewCode(email,inboxId){
   var code=String(Math.floor(100000+Math.random()*900000));
-  $(inboxId).innerHTML="<div class='card'><span class='tag'>LOCAL PREVIEW INBOX</span><p>Your one-time code for <b>"+esc(email)+"</b> is <b>"+code+"</b>. Real email delivery starts when the auth backend is connected.</p></div>";
-  return code;
+  $(inboxId).innerHTML="<div class='card'><span class='tag'>LOCAL PREVIEW INBOX</span><p>Email delivery is not configured on this deployment yet, so your one-time code for <b>"+esc(email)+"</b> is shown here: <b>"+code+"</b>.</p></div>";
+  return {code:code};
 }
-$("signupCodeBtn").addEventListener("click",function(){
+async function requestCode(email,purpose,inboxId,outId){
+  try{
+    var r=await fetch("/api/send-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email,purpose:purpose})});
+    var data=await r.json().catch(function(){return {};});
+    if(r.ok&&data.token){
+      $(inboxId).innerHTML="<div class='card'><span class='tag'>EMAIL SENT</span><p>A one-time code was sent to <b>"+esc(email)+"</b>. Enter it below — it expires in 10 minutes. Check spam if it does not arrive.</p></div>";
+      return {token:data.token};
+    }
+    if(r.status===503||r.status===404) return previewCode(email,inboxId);
+    $(outId).innerHTML="<p class='warn'>"+esc(data.error||"Could not send the code. Try again.")+"</p>";
+    return null;
+  }catch(e){ return previewCode(email,inboxId); }
+}
+async function checkCode(pending,entered,purpose){
+  if(!pending) return false;
+  if(pending.token){
+    try{
+      var r=await fetch("/api/verify-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:pending.email,purpose:purpose,code:entered,token:pending.token})});
+      return r.ok;
+    }catch(e){ return false; }
+  }
+  return entered===pending.code;
+}
+$("signupCodeBtn").addEventListener("click",async function(){
   var name=$("signupName").value.trim().slice(0,40), e=L.normalizeEmail($("signupEmail").value);
   if(!name){$("signupOut").innerHTML="<p class='warn'>Enter your name.</p>";return;}
   if(!L.validEmail(e)){$("signupOut").innerHTML="<p class='warn'>Enter a valid email address.</p>";return;}
   if(state.account&&state.account.email===e){$("signupOut").innerHTML="<p class='warn'>This email already has an account on this device. Sign in instead.</p>";return;}
-  pendingSignup={name:name,email:e,code:sendCode(e,"signupInbox")};
-  $("signupOut").innerHTML="<p class='ok'>Code sent to the preview inbox below. Enter it to finish creating your account.</p>";
+  var sent=await requestCode(e,"signup","signupInbox","signupOut");
+  if(!sent)return;
+  pendingSignup={name:name,email:e,code:sent.code||null,token:sent.token||null};
+  $("signupOut").innerHTML="<p class='ok'>"+(sent.token?"Code sent by email. Enter it to finish creating your account.":"Enter the preview code to finish creating your account.")+"</p>";
 });
-$("signupVerifyBtn").addEventListener("click",function(){
-  if(!pendingSignup||$("signupCode").value.trim()!==pendingSignup.code){$("signupOut").innerHTML="<p class='warn'>Code does not match. Request a new code.</p>";return;}
+$("signupVerifyBtn").addEventListener("click",async function(){
+  if(!pendingSignup||!(await checkCode(pendingSignup,$("signupCode").value.trim(),"signup"))){$("signupOut").innerHTML="<p class='warn'>Code does not match or has expired. Request a new code.</p>";return;}
   state.account={name:pendingSignup.name,email:pendingSignup.email,createdAt:Date.now(),verifiedAt:Date.now()};
   pendingSignup=null;$("signupCode").value="";$("signupInbox").innerHTML="";
   if(!$("displayName").value) $("displayName").value=state.account.name;
   save();render();showView("passport");
 });
-$("signinCodeBtn").addEventListener("click",function(){
+$("signinCodeBtn").addEventListener("click",async function(){
   var e=L.normalizeEmail($("signinEmail").value);
   if(!L.validEmail(e)){$("signinOut").innerHTML="<p class='warn'>Enter a valid email address.</p>";return;}
   if(!state.account||state.account.email!==e){$("signinOut").innerHTML="<p class='warn'>No account with this email on this device yet. Create an account first.</p>";return;}
-  pendingSignin={email:e,code:sendCode(e,"signinInbox")};
-  $("signinOut").innerHTML="<p class='ok'>Code sent to the preview inbox below.</p>";
+  var sent=await requestCode(e,"signin","signinInbox","signinOut");
+  if(!sent)return;
+  pendingSignin={email:e,code:sent.code||null,token:sent.token||null};
+  $("signinOut").innerHTML="<p class='ok'>"+(sent.token?"Code sent by email.":"Enter the preview code.")+"</p>";
 });
-$("signinVerifyBtn").addEventListener("click",function(){
-  if(!pendingSignin||$("signinCode").value.trim()!==pendingSignin.code){$("signinOut").innerHTML="<p class='warn'>Code does not match. Request a new code.</p>";return;}
+$("signinVerifyBtn").addEventListener("click",async function(){
+  if(!pendingSignin||!(await checkCode(pendingSignin,$("signinCode").value.trim(),"signin"))){$("signinOut").innerHTML="<p class='warn'>Code does not match or has expired. Request a new code.</p>";return;}
   state.account.verifiedAt=Date.now();pendingSignin=null;$("signinCode").value="";$("signinInbox").innerHTML="";
   save();render();showView(state.passport?"mandate":"passport");
 });
