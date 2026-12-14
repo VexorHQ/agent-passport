@@ -1,4 +1,4 @@
-/* Agent Passport v2.1 — utilitarian authorization workspace.
+/* Agent Passport v2.2 — utilitarian authorization workspace.
    Flat sharp panels, cool gray surfaces, one deep-green accent.
    No cover card, no step pills, no bottom tab bar, no gradients, no glass. */
 *{box-sizing:border-box}
@@ -147,3 +147,6 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:16px 12px 2
   .hero-cta .btn.primary{flex:1}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn:active{transform:none}}
+
+.linkbtn{appearance:none;border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--accent-dark);text-decoration:underline;cursor:pointer}
+@media(max-width:760px){.topnav button{font-size:12.5px;padding:11px 2px 9px}}
