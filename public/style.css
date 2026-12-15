@@ -384,3 +384,21 @@ main.shell{padding-top:18px}
   .readiness.compact .readiness-next{font-size:12.5px}
   .chips .chip{min-height:52px}
 }
+
+/* v3.7 visual audit: compact status strip, honest recent-days */
+body.authed .benefits{display:none}
+body.authed .status-panel{padding:12px 18px 10px}
+body.authed .activation{padding:10px 12px;margin-top:8px}
+body.authed .activation .btn.primary{width:auto;min-width:240px;min-height:44px}
+body.authed .nextstrip{margin:0}
+.recent-days{display:flex;gap:8px;margin:14px 0 4px}
+.recent-days span{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--muted);width:28px}
+.recent-days i{width:12px;height:12px;border:2px solid var(--line-strong);background:transparent;display:block}
+.recent-days span.on i{background:#7fb3a3;border-color:#7fb3a3}
+.recent-days span.today{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.recent-note{margin:0;font-size:12px}
+@media(max-width:760px){
+  body.authed .activation .btn.primary{width:100%;min-width:0}
+  body.authed .status-panel{padding:10px 14px 8px}
+  body.authed .apath li:not(.next){display:none}
+}

@@ -332,3 +332,9 @@ assert.strictEqual(L.activationCta("receipt"),"Download receipt");
 assert.strictEqual(L.tractionHeadline([{type:"passport",at:Date.now()}]).showKpis,false,"zero check-ins hide KPI theatre");
 assert.strictEqual(L.tractionHeadline([{type:"checkin",at:Date.now(),detail:"P"}]).showKpis,true);
 console.log("v3.5 visual audit helpers ok");
+
+// v3.7 visual audit: plural stats + recent days
+assert.strictEqual(L.statsLine({passports:1,grants:1,checkins:1,campaigns:1}),"1 passport \u00b7 1 mandate \u00b7 1 check-in \u00b7 1 program");
+assert.strictEqual(L.statsLine({passports:2,grants:0,checkins:3,campaigns:2}),"2 passports \u00b7 0 mandates \u00b7 3 check-ins \u00b7 2 programs");
+(function(){var now=Date.now();var d=L.recentDays([{type:"checkin",at:now},{type:"checkin",at:now-86400000},{type:"visit",at:now}],now);assert.strictEqual(d.length,7);assert.strictEqual(d[6].checkins,1);assert.strictEqual(d[6].today,true);assert.strictEqual(d[5].checkins,1);assert.strictEqual(d[0].checkins,0);})();
+console.log("v3.7 tests passed");
