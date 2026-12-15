@@ -60,6 +60,9 @@ model confuses possession of data with permission to act.
 - One primary Activate action (no duplicate CTAs), compact one-line
   device summary instead of repeated zero KPIs, two-column template chips
   on mobile, and Reuse last mandate to restore scope/expiry for review.
+- Readable two-letter week tracker, no duplicate Today label, zero-revocation
+  funnel rows hidden until a revocation exists, short mandate heading and
+  template chips that stay on one line.
 - Guided activation path (passport → mandate → policy test → check-in →
   anonymous receipt) with persisted progress and a Today view: active
   mandates, soonest expiry, and the next eligible program (24-hour duplicate

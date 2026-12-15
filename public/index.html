@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Passport — delegated authorization for AI agents</title>
 <meta name="description" content="A reusable passport and mandate layer for AI agents: scoped permission, selective disclosure, expiry, revocation, and auditable usage evidence — without handing over private data.">
-<link rel="stylesheet" href="style.css?v=3.7.0">
+<link rel="stylesheet" href="style.css?v=3.8.0">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#315c52">
@@ -26,7 +26,7 @@
     <button type="button" data-view="account" class="auth-only hidden">Account</button>
     <a href="#model" class="auth-only hidden">Model</a>
   </nav>
-  <div class="top-actions"><span class="badge" id="t3Status">v3.7.0 · Local mode until T3 activation</span></div>
+  <div class="top-actions"><span class="badge" id="t3Status">v3.8.0 · Local mode until T3 activation</span></div>
 </header>
 <main class="shell">
   <section class="intro">
@@ -109,13 +109,13 @@
   </section>
 
   <section class="panel hidden" data-panel="mandate">
-    <div class="mandate-head"><h2>Grant a narrow agent mandate</h2><button class="btn secondary slim hidden" id="reuseBtn" type="button">Reuse last mandate</button></div>
+    <div class="mandate-head"><h2>Grant a mandate</h2><button class="btn secondary slim hidden" id="reuseBtn" type="button">Reuse last mandate</button></div>
     <div id="readinessTop" aria-live="polite"></div>
     <p class="sub">A mandate is not account access. It is a bounded instruction: named agent, allowed actions, expiry date, disclosure boundary, and revocation. Anything outside that scope should fail closed.</p>
     <div class="chips" role="group" aria-label="Agent templates">
-      <button type="button" class="chip on" aria-pressed="true" data-template="checker">Program Checker</button>
-      <button type="button" class="chip" aria-pressed="false" data-template="reminder">Reminders Only</button>
-      <button type="button" class="chip" aria-pressed="false" data-template="full">Community Agent</button>
+      <button type="button" class="chip on" aria-pressed="true" data-template="checker" aria-label="Program Checker template">Checker</button>
+      <button type="button" class="chip" aria-pressed="false" data-template="reminder" aria-label="Reminders Only template">Reminders</button>
+      <button type="button" class="chip" aria-pressed="false" data-template="full" aria-label="Community Agent template">Community</button>
     </div>
     <p class="sub template-outcome" id="templateOutcome" aria-live="polite">Pick a task template, then customize. Narrower is safer.</p>
     <label><span>Agent name</span><input id="agentName" maxlength="40" value="Program Checker"></label>
@@ -211,8 +211,8 @@
   </section>
 
 </main>
-<footer>v3.7.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
-<script src="logic.js?v=3.7.0"></script>
-<script src="app.js?v=3.7.0"></script>
+<footer>v3.8.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
+<script src="logic.js?v=3.8.0"></script>
+<script src="app.js?v=3.8.0"></script>
 </body>
 </html>

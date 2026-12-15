@@ -281,7 +281,7 @@ console.log("PRD v2 tests passed");
   assert.strictEqual(st.headline,"Activation 4 of 5");
   assert.strictEqual(st.detail,"Next: Download anonymous receipt.");
   var rows=L.funnelRows([{type:"visit",at:now},{type:"visit",at:now},{type:"passport",at:now},{type:"checkin",at:now,detail:"P"}]);
-  assert.deepStrictEqual(rows.map(function(r){return r.label;}),["Visits","Passports","Mandates","Check-ins","Revocations"]);
+  assert.deepStrictEqual(rows.map(function(r){return r.label;}),["Visits","Passports","Mandates","Check-ins"]);
   assert.strictEqual(rows[1].conversionPct,50);
   assert.strictEqual(rows[3].conversionPct,null,"no fake conversion from a zero previous stage");
   console.log("v3.0 tests passed");
@@ -338,3 +338,9 @@ assert.strictEqual(L.statsLine({passports:1,grants:1,checkins:1,campaigns:1}),"1
 assert.strictEqual(L.statsLine({passports:2,grants:0,checkins:3,campaigns:2}),"2 passports \u00b7 0 mandates \u00b7 3 check-ins \u00b7 2 programs");
 (function(){var now=Date.now();var d=L.recentDays([{type:"checkin",at:now},{type:"checkin",at:now-86400000},{type:"visit",at:now}],now);assert.strictEqual(d.length,7);assert.strictEqual(d[6].checkins,1);assert.strictEqual(d[6].today,true);assert.strictEqual(d[5].checkins,1);assert.strictEqual(d[0].checkins,0);})();
 console.log("v3.7 tests passed");
+
+// v3.8 visual audit: readable week + no zero revocation row
+(function(){var rows=L.funnelRows([{type:"passport",at:Date.now()}]);assert.strictEqual(rows.some(function(r){return r.label==="Revocations";}),false,"zero revocations hidden");
+var rows2=L.funnelRows([{type:"revoke",at:Date.now()}]);assert.strictEqual(rows2[rows2.length-1].label,"Revocations");assert.strictEqual(rows2[rows2.length-1].value,1);
+var d=L.recentDays([],Date.UTC(2026,11,15,12));assert.ok(d.every(function(x){return x.label.length===2;}));assert.strictEqual(d[6].label,["Su","Mo","Tu","We","Th","Fr","Sa"][new Date(Date.UTC(2026,11,15,12)).getDay()]);})();
+console.log("v3.8 tests passed");

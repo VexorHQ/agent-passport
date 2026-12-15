@@ -402,3 +402,15 @@ body.authed .nextstrip{margin:0}
   body.authed .status-panel{padding:10px 14px 8px}
   body.authed .apath li:not(.next){display:none}
 }
+
+/* v3.8 visual audit: readable week, no zero funnel, full-width status */
+body.authed .nextstrip{max-width:none}
+body.authed .apath li{line-height:1.35}
+.recent-days span{width:32px}
+.recent-days span.today{color:var(--accent-dark);text-decoration:none}
+.recent-days span.today i{outline:2px solid var(--accent);outline-offset:2px}
+.repeat-head span{white-space:nowrap}
+.mandate-head h2{white-space:nowrap}
+@media(max-width:760px){.mandate-head h2{font-size:24px}.recent-days{gap:4px}.recent-days span{width:30px}}
+.card .recent-days span{color:#b9c8c0}
+.card .recent-days span.today{color:#fff}
