@@ -344,3 +344,10 @@ console.log("v3.7 tests passed");
 var rows2=L.funnelRows([{type:"revoke",at:Date.now()}]);assert.strictEqual(rows2[rows2.length-1].label,"Revocations");assert.strictEqual(rows2[rows2.length-1].value,1);
 var d=L.recentDays([],Date.UTC(2026,11,15,12));assert.ok(d.every(function(x){return x.label.length===2;}));assert.strictEqual(d[6].label,["Su","Mo","Tu","We","Th","Fr","Sa"][new Date(Date.UTC(2026,11,15,12)).getDay()]);})();
 console.log("v3.8 tests passed");
+
+// v3.9 visual audit: non-redundant mandate count
+assert.strictEqual(L.mandateCountLine(1,1),"1 active mandate");
+assert.strictEqual(L.mandateCountLine(2,2),"2 active mandates");
+assert.strictEqual(L.mandateCountLine(1,3),"1 of 3 mandates active");
+assert.strictEqual(L.mandateCountLine(0,0),"No mandates yet");
+console.log("v3.9 tests passed");

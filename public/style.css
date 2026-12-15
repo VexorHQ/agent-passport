@@ -414,3 +414,15 @@ body.authed .apath li{line-height:1.35}
 @media(max-width:760px){.mandate-head h2{font-size:24px}.recent-days{gap:4px}.recent-days span{width:30px}}
 .card .recent-days span{color:#b9c8c0}
 .card .recent-days span.today{color:#fff}
+
+/* v3.9 visual audit: dedup status, pill week, no dash column */
+.frow.no-conv{grid-template-columns:92px 1fr 28px}
+body.authed .activation .btn.primary.slim{min-width:200px;min-height:40px;padding:9px 18px}
+.recent-days span{width:34px;min-height:34px;justify-content:center;gap:3px;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:4px 0}
+.recent-days i{width:8px;height:8px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45)}
+.recent-days span.on{background:rgba(127,179,163,.18);border-color:rgba(127,179,163,.55)}
+.recent-days span.on i{background:#9fd0bf;border-color:#9fd0bf}
+.recent-days span.today{font-weight:800;border-color:#fff}
+.recent-days span.today i{outline:2px solid #fff;outline-offset:2px}
+.card{padding-bottom:16px}
+@media(max-width:760px){.recent-days{gap:3px}.recent-days span{width:31px}body.authed .activation .btn.primary.slim{width:100%;min-width:0}}
