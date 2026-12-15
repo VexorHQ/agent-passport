@@ -11,9 +11,9 @@ var formFilled = false;
 function load() {
   try {
     var raw = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (raw) { var s = L.sanitizeImport(raw); if (s) return s; }
+    if (raw) { var s = L.sanitizeImport(raw); if (s) { delete s.account; return s; } }
   } catch (e) {}
-  return { passport: null, grant: null, events: [], claimRefs: [], account:null, mandates:[], programs:[], evidence:{}, decisions:[] };
+  return { passport: null, grant: null, events: [], claimRefs: [], mandates:[], programs:[], evidence:{}, decisions:[] };
 }
 var saveFailed = false;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; } catch (e) { saveFailed = true; } }
@@ -26,46 +26,22 @@ function ev(type, detail) { state.events.push({ type: type, at: Date.now(), deta
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
-var currentView="signin";
-function isAuthed(){return !!(state.account&&state.account.verifiedAt);}
-function syncAuthUI(){
-  var a=isAuthed();
-  document.body.classList.toggle("guest",!a);
-  document.body.classList.toggle("authed",a);
-  document.querySelectorAll(".auth-only").forEach(function(el){el.classList.toggle("hidden",!a);});
-  document.querySelectorAll(".guest-only").forEach(function(el){el.classList.toggle("hidden",a);});
-}
-var authTab="signin";
-function setAuthTab(tab){
-  authTab=tab==="signup"?"signup":"signin";
-  $("signinForm").classList.toggle("hidden",authTab!=="signin");
-  $("signupForm").classList.toggle("hidden",authTab!=="signup");
-  document.querySelectorAll("[data-authtab]").forEach(function(b){
-    var on=b.getAttribute("data-authtab")===authTab;
-    b.classList.toggle("active",on); b.setAttribute("aria-selected",on?"true":"false");
-  });
-}
-document.querySelectorAll("[data-authtab]").forEach(function(b){b.addEventListener("click",function(){setAuthTab(b.getAttribute("data-authtab"));});});
+var currentView="passport";
+function syncAuthUI(){ document.body.classList.add("authed"); }
 function showView(v){
-  // Sign in + sign up share one page with tabs.
-  if(v==="signin"||v==="signup"){ setAuthTab(v); v="auth"; }
-  // Guest gate: every page except the auth page requires an account session.
-  if(!isAuthed()&&v!=="auth") { setAuthTab("signin"); v="auth"; }
-  if(isAuthed()&&v==="auth") v=state.passport?"mandate":"passport";
-  syncAuthUI();
-  currentView=v;
+  if(["passport","mandate","activity"].indexOf(v)<0)v="passport";
+  syncAuthUI(); currentView=v;
   document.querySelectorAll("[data-panel]").forEach(function(p){p.classList.toggle("hidden",p.getAttribute("data-panel")!==v);});
-  document.querySelectorAll("[data-view]").forEach(function(b){var on=b.getAttribute("data-view")===v||(v==="auth"&&b.getAttribute("data-view")==="signin");b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+  document.querySelectorAll("[data-view]").forEach(function(b){var on=b.getAttribute("data-view")===v;b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   var panel=document.querySelector('[data-panel="'+v+'"]');
-  if(panel) panel.scrollIntoView({behavior:"smooth",block:"start"});
+  if(panel)panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
-function showStep(n){ showView(n===2?"mandate":n===3?"activity":(state.account&&state.account.verifiedAt?"passport":"signin")); }
+function showStep(n){showView(n===2?"mandate":n===3?"activity":"passport");}
 document.querySelectorAll("[data-view]").forEach(function(b){b.addEventListener("click",function(){showView(b.getAttribute("data-view"));});});
 document.addEventListener("click",function(e){var g=e.target.closest?e.target.closest("[data-goto]"):null;if(g)showView(g.getAttribute("data-goto"));});
 
 $("createBtn").addEventListener("click", function () {
   var wallet = $("wallet").value.trim();
-  if(!isAuthed()){ $("passportOut").innerHTML="<p class='warn'>Create an account or sign in first.</p>"; showView("signup"); return; }
   if (!$("consent").checked) { $("passportOut").innerHTML = "<p class='warn'>Tick consent first.</p>"; return; }
   if (!L.isPublicWallet(wallet)) { $("passportOut").innerHTML = "<p class='warn'>Invalid wallet. Use a public address only — never a seed phrase or private key.</p>"; return; }
   var isNew = !state.passport;
@@ -137,7 +113,7 @@ $("importFile").addEventListener("change", function () {
     try {
       var clean = L.sanitizeImport(JSON.parse(txt));
       if (!clean) throw new Error("invalid");
-      state = clean; formFilled = false; save(); render(); showView(isAuthed()?(state.passport?"mandate":"passport"):"signin");
+      state = clean; delete state.account; formFilled = false; save(); render(); showView(state.passport?"mandate":"passport");
       $("shareOut").textContent = "Backup imported.";
     } catch (e) { $("shareOut").textContent = "Invalid backup — no data was changed."; }
   });
@@ -223,11 +199,11 @@ $("exportCsv").addEventListener("click", function () {
 $("wipeBtn").addEventListener("click", function () {
   if (!confirm("Delete the passport, mandate, and activity from this device?")) return;
   localStorage.removeItem(KEY);
-  state = { passport: null, grant: null, events: [], claimRefs: [], account:null, mandates:[], programs:[], evidence:{}, decisions:[] };
+  state = { passport: null, grant: null, events: [], claimRefs: [], mandates:[], programs:[], evidence:{}, decisions:[] };
   formFilled = false;
   ["displayName", "wallet", "region", "campaign"].forEach(function (id) { $(id).value = ""; });
   $("consent").checked = false;
-  render(); showView("signup");
+  render(); showView("passport");
 });
 function download(name, text, type) {
   var a = document.createElement("a");
@@ -316,72 +292,11 @@ $("receiptFile").addEventListener("change", function () {
   this.value = "";
 });
 
-var pendingSignup=null,pendingSignin=null;
-function previewCode(email,inboxId){
-  var code=String(Math.floor(100000+Math.random()*900000));
-  $(inboxId).innerHTML="<div class='card'><span class='tag'>LOCAL PREVIEW INBOX</span><p>Email delivery is not configured on this deployment yet, so your one-time code for <b>"+esc(email)+"</b> is shown here: <b>"+code+"</b>.</p></div>";
-  return {code:code};
-}
-async function requestCode(email,purpose,inboxId,outId){
-  try{
-    var r=await fetch("/api/send-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email,purpose:purpose})});
-    var data=null; try{ data=await r.json(); }catch(e){}
-    if(r.ok&&data&&data.token){
-      $(inboxId).innerHTML="<div class='card'><span class='tag'>EMAIL SENT</span><p>A one-time code was sent to <b>"+esc(email)+"</b>. Enter it below — it expires in 10 minutes. Check spam if it does not arrive.</p></div>";
-      return {token:data.token};
-    }
-    if(!data||r.status===503||r.status===404||r.status===405||r.status===501) return previewCode(email,inboxId);
-    $(outId).innerHTML="<p class='warn'>"+esc(data.error||"Could not send the code. Try again.")+"</p>";
-    return null;
-  }catch(e){ return previewCode(email,inboxId); }
-}
-async function checkCode(pending,entered,purpose){
-  if(!pending) return false;
-  if(pending.token){
-    try{
-      var r=await fetch("/api/verify-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:pending.email,purpose:purpose,code:entered,token:pending.token})});
-      return r.ok;
-    }catch(e){ return false; }
-  }
-  return entered===pending.code;
-}
-$("signupCodeBtn").addEventListener("click",async function(){
-  var name=$("signupName").value.trim().slice(0,40), e=L.normalizeEmail($("signupEmail").value);
-  if(!name){$("signupOut").innerHTML="<p class='warn'>Enter your name.</p>";return;}
-  if(!L.validEmail(e)){$("signupOut").innerHTML="<p class='warn'>Enter a valid email address.</p>";return;}
-  if(state.account&&state.account.email===e){$("signupOut").innerHTML="<p class='warn'>This email already has an account on this device. Sign in instead.</p>";return;}
-  var sent=await requestCode(e,"signup","signupInbox","signupOut");
-  if(!sent)return;
-  pendingSignup={name:name,email:e,code:sent.code||null,token:sent.token||null};
-  $("signupOut").innerHTML="<p class='ok'>"+(sent.token?"Code sent by email. Enter it to finish creating your account.":"Enter the preview code to finish creating your account.")+"</p>";
-});
-$("signupVerifyBtn").addEventListener("click",async function(){
-  if(!pendingSignup||!(await checkCode(pendingSignup,$("signupCode").value.trim(),"signup"))){$("signupOut").innerHTML="<p class='warn'>Code does not match or has expired. Request a new code.</p>";return;}
-  state.account={name:pendingSignup.name,email:pendingSignup.email,createdAt:Date.now(),verifiedAt:Date.now()};
-  pendingSignup=null;$("signupCode").value="";$("signupInbox").innerHTML="";
-  if(!$("displayName").value) $("displayName").value=state.account.name;
-  save();render();showView("passport");
-});
-$("signinCodeBtn").addEventListener("click",async function(){
-  var e=L.normalizeEmail($("signinEmail").value);
-  if(!L.validEmail(e)){$("signinOut").innerHTML="<p class='warn'>Enter a valid email address.</p>";return;}
-  if(!state.account||state.account.email!==e){$("signinOut").innerHTML="<p class='warn'>No account with this email on this device yet. Create an account first.</p>";return;}
-  var sent=await requestCode(e,"signin","signinInbox","signinOut");
-  if(!sent)return;
-  pendingSignin={email:e,code:sent.code||null,token:sent.token||null};
-  $("signinOut").innerHTML="<p class='ok'>"+(sent.token?"Code sent by email.":"Enter the preview code.")+"</p>";
-});
-$("signinVerifyBtn").addEventListener("click",async function(){
-  if(!pendingSignin||!(await checkCode(pendingSignin,$("signinCode").value.trim(),"signin"))){$("signinOut").innerHTML="<p class='warn'>Code does not match or has expired. Request a new code.</p>";return;}
-  state.account.verifiedAt=Date.now();pendingSignin=null;$("signinCode").value="";$("signinInbox").innerHTML="";
-  save();render();showView(state.passport?"mandate":"passport");
-});
-$("signOutBtn").addEventListener("click",function(){if(state.account)state.account.verifiedAt=null;pendingSignin=null;pendingSignup=null;save();render();showView("signin");});
 $("programBtn").addEventListener("click",function(){var name=$("eventName").value.trim().slice(0,60);if(!name){$("dashboardOut").innerHTML="<p class='warn'>Enter a program name in Organizer mode first.</p>";return;}state.programs=state.programs||[];if(!state.programs.some(function(pr){return pr.slug===L.programSlug(name);}))state.programs.push({name:name,slug:L.programSlug(name),purpose:$("programPurpose").value.trim().slice(0,160),channel:$("eventSrc").value,days:Number($("expiryDays").value)||30,scopes:Array.prototype.map.call(document.querySelectorAll(".act:checked"),function(c){return c.value;}),createdAt:Date.now()});save();render();});
 function renderPermSummary(){
   var el=$("permSummary"); if(!el) return;
   var actions=Array.prototype.map.call(document.querySelectorAll(".act:checked"),function(c){return c.value;});
-  var s=L.permissionSummary({who:state.account?state.account.name:"You",agent:$("agentName").value,actions:actions,days:Number($("expiryDays").value)});
+  var s=L.permissionSummary({who:(state.passport&&state.passport.displayName)||"You",agent:$("agentName").value,actions:actions,days:Number($("expiryDays").value)});
   var rd=L.mandateReadiness({agent:$("agentName").value,actions:actions,days:Number($("expiryDays").value)});
   var pct=Math.round(rd.done/rd.total*100); var ac=$("actionCount"); if(ac)ac.textContent=actions.length+" selected";
   var top=$("readinessTop"); if(top)top.innerHTML="<div class='readiness compact'><div class='readiness-head'><p class='status-label'>Mandate readiness · "+pct+"%</p><p class='readiness-next'>"+esc(rd.next)+" ("+rd.done+" of "+rd.total+")</p></div><div class='readiness-bar' role='progressbar' aria-valuemin='0' aria-valuemax='100' aria-valuenow='"+pct+"' aria-label='Mandate readiness'><i style='width:"+pct+"%'></i></div></div>";
@@ -469,14 +384,13 @@ $("campaign").addEventListener("input",renderEligibility);
 function render() {
   syncAuthUI();
   var f = L.funnel2(state.events);
-  $("accountOut").innerHTML=state.account&&state.account.verifiedAt?"<p class='ok'>Signed in as <b>"+esc(state.account.name||"")+"</b> · "+esc(state.account.email)+" (local preview account).</p>":"<p class='sub'>Not signed in.</p>";
   var ms=state.mandates||[]; $("mandatesOut").innerHTML=ms.length?"<h3>Your mandates ("+ms.length+")</h3>"+ms.slice().reverse().map(function(m){return "<div class='card'><span class='tag "+(L.mandateStatus(m)==="active"?"on":"off")+"'>"+L.mandateStatus(m).toUpperCase()+"</span><p><b>"+esc(m.agent)+"</b> · "+m.scopes.map(esc).join(", ")+"</p><p class='sub'>Disclosure: "+(m.disclosure.join(", ")||"passport id only")+" · expires "+new Date(m.expiresAt).toLocaleDateString("en-GB")+"</p></div>";}).join(""):"";
   var om=L.organizerMetrics(state.programs,state.events,[],ms); var oc=L.outcomeSummary(state.events);
   $("dashboardOut").innerHTML="<div class='card'><span class='tag'>PRIVATE ORGANIZER DASHBOARD · "+esc(om.label.toUpperCase())+"</span><p>"+om.programs+" programs · "+om.uniquePassports+" unique passports · "+om.activeMandates+" active mandates · "+om.checkins+" check-ins · "+om.repeatCheckins+" repeat check-ins</p><p class='sub'>Self-reported/local only. Terminal 3-verified: 0 until activation. Headline metric = active mandates + repeat check-ins, never raw signups.</p>"+(oc.total?"<p class='sub'>Participant outcomes (aggregate): "+oc.smooth+" smooth ("+oc.smoothPct+"%) · "+oc.friction+" friction ("+oc.frictionPct+"%) · "+oc.blocked+" blocked ("+oc.blockedPct+"%)</p>":"")+(state.programs||[]).map(function(pr){return "<p><b>"+esc(pr.name)+"</b> · /"+esc(pr.slug)+(pr.purpose?" · "+esc(pr.purpose):"")+"</p><div class='row wrap'><button type='button' class='btn secondary slim' data-act='use-program' data-slug='"+esc(pr.slug)+"'>Use program</button><button type='button' class='btn ghost slim' data-act='clone-program' data-slug='"+esc(pr.slug)+"'>Clone as template</button></div>";}).join("")+"</div>";
   var ef=L.eligibilityFunnel(state);
   $("dashboardOut").innerHTML+="<div class='card'><span class='tag'>ELIGIBILITY FUNNEL · LOCAL</span><p>"+ef.evaluations+" evaluations · "+ef.ready+" ready · "+ef.blocked+" blocked · "+ef.unknown+" unknown · "+ef.denied+" denied actions · "+ef.checkins+" check-ins</p><p class='sub'>"+esc(ef.note)+" Unknown/incomplete is never merged into verified traction.</p></div>";
   var ns = L.nextStep(state); var ast = L.activationStatus(state);
-  $("nextStrip").innerHTML = ns === 1 ? "<b>Next step:</b> create an account or sign in, then create your passport on its own page." :
+  $("nextStrip").innerHTML = ns === 1 ? "<b>Next step:</b> create your passport — no account needed." :
     "<b>"+esc(ast.headline)+".</b> "+esc(ast.detail)+(ast.next?"":" Invite others with code "+L.refCode(state.passport.id)+".")+" <span class='local-chip'>Local mode</span>";
   if (demoMode) { $("demoBanner").classList.remove("hidden"); $("demoBanner").textContent = "Demo mode: synthetic sample data, not a real user. Create your own passport to begin — no reward is promised."; }
   var ex = L.expiryInfo(state.grant);
@@ -556,4 +470,4 @@ if (!demoMode && !sessionStorage.getItem(KEY + "-visited")) {
 if (demoMode && !state.passport) { $("displayName").value = "Demo Operator"; $("campaign").value = "Community onboarding"; }
 if (incomingCampaign) { $("campaign").value = incomingCampaign; $("eventName").value = incomingCampaign; }
 render();
-showView(isAuthed()?(state.passport?"mandate":"passport"):"signin");
+showView(state.passport?"mandate":"passport");

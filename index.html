@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Passport — delegated authorization for AI agents</title>
 <meta name="description" content="A reusable passport and mandate layer for AI agents: scoped permission, selective disclosure, expiry, revocation, and auditable usage evidence — without handing over private data.">
-<link rel="stylesheet" href="style.css?v=4.1.0">
+<link rel="stylesheet" href="style.css?v=4.2.0">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#315c52">
@@ -19,14 +19,12 @@
 <header class="top">
   <a class="brand" href="#"><img src="logo.svg" alt="" width="30" height="30"><span>Agent Passport<small>DELEGATED AUTHORIZATION</small></span></a>
   <nav class="topnav" aria-label="Workspace">
-    <button type="button" data-view="signin" class="active guest-only">Sign in / Sign up</button>
-    <button type="button" data-view="passport" class="auth-only hidden">Passport</button>
-    <button type="button" data-view="mandate" class="auth-only hidden">Mandate</button>
-    <button type="button" data-view="activity" class="auth-only hidden">Activity</button>
-    <button type="button" data-view="account" class="auth-only hidden">Account</button>
-    <a href="#model" class="auth-only hidden">Model</a>
+    <button type="button" data-view="passport" class="active">Passport</button>
+    <button type="button" data-view="mandate">Mandate</button>
+    <button type="button" data-view="activity">Activity</button>
+    <a href="#model">Model</a>
   </nav>
-  <div class="top-actions"><span class="badge" id="t3Status">v4.1.0 · Local mode until T3 activation</span></div>
+  <div class="top-actions"><span class="badge" id="t3Status">v4.2.0 · Local mode until T3 activation</span></div>
 </header>
 <main class="shell">
   <section class="intro">
@@ -34,7 +32,7 @@
       <p class="kicker">Authorization workspace</p>
       <h1>Agents may act. People keep control.</h1>
       <p class="lead">Agent Passport is the mandate layer between a person, an AI agent, and the programs that agent serves. It records <b>who authorized what, for how long, what may be disclosed, and when permission ends</b> — without turning email, identity documents, or wallet history into the price of participation.</p>
-      <div class="hero-cta"><button class="btn primary guest-only" type="button" data-goto="signup">Create account</button><button class="btn secondary slim guest-only" type="button" data-goto="signin">Sign in</button><button class="btn primary auth-only hidden" type="button" data-goto="passport">Open my passport</button><a class="btn ghost slim auth-only hidden" href="#model">Read the model</a></div>
+      <div class="hero-cta"><button class="btn primary" type="button" data-goto="passport">Create passport — no account needed</button><a class="btn ghost slim" href="#model">Read the model</a></div>
       <ol class="flow" aria-label="How delegation works">
         <li><b>Person</b><span>holds the passport</span></li>
         <li><b>Mandate</b><span>scope + expiry</span></li>
@@ -50,49 +48,15 @@
       <p class="refbanner hidden" id="refBanner" aria-live="polite"></p>
       <p class="refbanner hidden" id="demoBanner" aria-live="polite"></p>
       <div class="nextstrip" id="nextStrip" aria-live="polite"></div>
-      <div class="activation auth-only hidden" id="activationPath" aria-label="Activation path"></div>
-      <div class="stats auth-only hidden" id="stats" aria-label="Local usage statistics"></div>
-      <div class="benefits"><span>Email account, one passport</span><span>Selective disclosure</span><span>Auditable receipts</span><span>Revocable at any time</span></div>
+      <div class="activation" id="activationPath" aria-label="Activation path"></div>
+      <div class="stats" id="stats" aria-label="Local usage statistics"></div>
+      <div class="benefits"><span>No account, one passport</span><span>Selective disclosure</span><span>Auditable receipts</span><span>Revocable at any time</span></div>
     </aside>
   </section>
 
   <div class="layout">
   <div class="work">
-  <section class="panel" id="auth" data-panel="auth">
-    <div class="authtabs" role="tablist" aria-label="Account">
-      <button type="button" role="tab" data-authtab="signin" class="active" aria-selected="true">Sign in</button>
-      <button type="button" role="tab" data-authtab="signup" aria-selected="false">Sign up</button>
-    </div>
-    <div id="signinForm">
-    <p class="kicker">Account</p><h2>Sign in</h2>
-    <p class="sub">Welcome back. Enter the email you signed up with and we will email you a one-time code. It expires in 10 minutes.</p>
-    <label><span>Email</span><input id="signinEmail" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com"></label>
-    <button class="btn primary wide" id="signinCodeBtn" type="button">Send one-time code</button>
-    <div id="signinInbox" class="out" aria-live="polite"></div>
-    <label><span>One-time code</span><input id="signinCode" inputmode="numeric" maxlength="6" placeholder="6-digit code"></label>
-    <button class="btn secondary slim" id="signinVerifyBtn" type="button">Verify and sign in</button>
-    <div id="signinOut" class="out" aria-live="polite"></div>
-    <p class="sub">No account yet? <button class="linkbtn" type="button" data-goto="signup">Create an account</button></p>
-    </div>
-    <div id="signupForm" class="hidden">
-    <p class="kicker">Account</p><h2>Create your account</h2>
-    <p class="sub">Sign up with email first — we email you a one-time code. Your passport is created on the next page, after your account is verified.</p>
-    <label><span>Your name</span><input id="signupName" autocomplete="name" maxlength="40" placeholder="e.g. Alex"></label>
-    <label><span>Email</span><input id="signupEmail" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com"></label>
-    <button class="btn primary wide" id="signupCodeBtn" type="button">Send one-time code</button>
-    <div id="signupInbox" class="out" aria-live="polite"></div>
-    <label><span>One-time code</span><input id="signupCode" inputmode="numeric" maxlength="6" placeholder="6-digit code"></label>
-    <button class="btn secondary slim" id="signupVerifyBtn" type="button">Verify and create account</button>
-    <div id="signupOut" class="out" aria-live="polite"></div>
-    <p class="sub">Already have an account? <button class="linkbtn" type="button" data-goto="signin">Sign in</button></p>
-    </div>
-  </section>
-  <section class="panel hidden" id="account" data-panel="account">
-    <p class="kicker">Account</p><h2>Your account</h2>
-    <div id="accountOut" class="out" aria-live="polite"></div>
-    <div class="row wrap"><button class="btn primary slim" type="button" data-goto="passport">Continue to passport</button><button class="btn ghost slim" id="signOutBtn" type="button">Sign out</button></div>
-  </section>
-  <section class="panel hidden" id="create" data-panel="passport">
+  <section class="panel" id="create" data-panel="passport">
     <p class="kicker">Passport</p><h2>Create a reusable passport</h2>
     <p class="sub">The passport is a stable authorization identity for agent-mediated participation. Everything is optional except consent. Never enter a seed phrase, private key, password, or government ID — they are never asked for and secret-shaped input is rejected.</p>
     <label><span>Display name (optional)</span><input id="displayName" autocomplete="nickname" maxlength="40" placeholder="e.g. Alex, community operator"></label>
@@ -187,7 +151,7 @@
   </section>
 
   </div>
-  <aside class="rail auth-only hidden"><section class="panel">
+  <aside class="rail"><section class="panel">
     <h2>Traction dashboard</h2>
     <p class="sub"><span class="local-chip">Local mode</span> This device only. Official unique-DID numbers come from Terminal 3 credits after activation.</p>
     <div class="funnel" id="funnel"></div>
@@ -196,7 +160,7 @@
   </aside>
   </div>
 
-  <section class="panel auth-only hidden" id="model">
+  <section class="panel" id="model">
     <h2>The authorization model</h2>
     <div class="model-grid">
       <article><b>Identity</b><p>A reusable passport separates the person from each program. After Terminal 3 activation, the official identity is a did:t3n rather than a local label.</p></article>
@@ -223,8 +187,8 @@
   </section>
 
 </main>
-<footer>v4.1.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
-<script src="logic.js?v=4.1.0"></script>
-<script src="app.js?v=4.1.0"></script>
+<footer>v4.2.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
+<script src="logic.js?v=4.2.0"></script>
+<script src="app.js?v=4.2.0"></script>
 </body>
 </html>
