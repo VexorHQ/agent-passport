@@ -426,3 +426,22 @@ body.authed .activation .btn.primary.slim{min-width:200px;min-height:40px;paddin
 .recent-days span.today i{outline:2px solid #fff;outline-offset:2px}
 .card{padding-bottom:16px}
 @media(max-width:760px){.recent-days{gap:3px}.recent-days span{width:31px}body.authed .activation .btn.primary.slim{width:100%;min-width:0}}
+
+/* v4.0 visual audit: compact status, eligibility evidence, larger week pills */
+.eligibility{border:1px solid var(--line-strong);border-top:4px solid var(--accent);background:var(--surface-2);padding:14px 16px;margin:14px 0}
+.elig-verdict{margin:6px 0 0;font-size:16px;color:var(--accent-dark)}
+.elig-checks{background:var(--surface)}
+.checks li.unknown span{background:#6b6a55}
+.recent-days span{width:38px;min-height:40px;font-size:12px}
+@media(max-width:760px){
+  body.authed .status-panel{padding:8px 14px 6px}
+  body.authed .activation{padding:8px 10px}
+  body.authed .apath{margin-bottom:8px}
+  body.authed .apath li{padding:4px 0}
+  body.authed .stats-line{padding-top:6px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .recent-days{gap:2px}.recent-days span{width:34px}
+  .eligibility{padding:12px}
+}
+@media(min-width:761px){body.authed .apath li{padding:6px 8px 6px 0}}
+body.authed .status-panel,body.authed .stats{min-width:0}
+@media(max-width:760px){body.authed .stats-line{max-width:100%}}

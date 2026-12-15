@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Passport — delegated authorization for AI agents</title>
 <meta name="description" content="A reusable passport and mandate layer for AI agents: scoped permission, selective disclosure, expiry, revocation, and auditable usage evidence — without handing over private data.">
-<link rel="stylesheet" href="style.css?v=3.9.0">
+<link rel="stylesheet" href="style.css?v=4.0.0">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#315c52">
@@ -26,7 +26,7 @@
     <button type="button" data-view="account" class="auth-only hidden">Account</button>
     <a href="#model" class="auth-only hidden">Model</a>
   </nav>
-  <div class="top-actions"><span class="badge" id="t3Status">v3.9.0 · Local mode until T3 activation</span></div>
+  <div class="top-actions"><span class="badge" id="t3Status">v4.0.0 · Local mode until T3 activation</span></div>
 </header>
 <main class="shell">
   <section class="intro">
@@ -148,6 +148,7 @@
       <button type="button" class="chip" data-campaign="Member program check">Program check</button>
       <button type="button" class="chip" data-campaign="Deadline reminder">Deadline reminder</button>
     </div>
+    <div class="eligibility" id="eligibilityOut" aria-live="polite"></div>
     <label><span>Program / task name</span><input id="campaign" maxlength="60" placeholder="e.g. Community onboarding"></label>
     <button class="btn primary wide" id="checkinBtn" type="button">Check in with passport</button>
     <div id="checkinOut" class="out" aria-live="polite"></div><div id="outcomeOut" class="out" aria-live="polite"></div>
@@ -211,8 +212,8 @@
   </section>
 
 </main>
-<footer>v3.9.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
-<script src="logic.js?v=3.9.0"></script>
-<script src="app.js?v=3.9.0"></script>
+<footer>v4.0.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
+<script src="logic.js?v=4.0.0"></script>
+<script src="app.js?v=4.0.0"></script>
 </body>
 </html>

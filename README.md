@@ -36,6 +36,9 @@ model confuses possession of data with permission to act.
 - Reusable passport with optional display name, public wallet, and region.
 - Agent templates, scoped actions, 7/30/90-day expiry, renewal, revocation,
   calendar reminder, and disclosure preview.
+- Eligibility evidence panel: per-program Pass/Fail/Unknown checks with the
+  evidence used. Local checks never claim official eligibility; unconnected
+  organizer criteria and Terminal 3 verification stay explicitly Unknown.
 - Live permission summary (who delegates, which agent, allowed, expiry, never)
   with broad/long-mandate warnings before activation.
 - Task templates that state their outcome and limits before you customize.

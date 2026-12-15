@@ -351,3 +351,15 @@ assert.strictEqual(L.mandateCountLine(2,2),"2 active mandates");
 assert.strictEqual(L.mandateCountLine(1,3),"1 of 3 mandates active");
 assert.strictEqual(L.mandateCountLine(0,0),"No mandates yet");
 console.log("v3.9 tests passed");
+
+// v4.0 eligibility evidence: local pass never claims official eligibility
+(function(){var now=Date.now();var st={passport:{id:"passport:local:0123456789abcdef"},grant:L.makeGrant({agent:"Checker",actions:["eligibility-check"],days:30},now),programs:[{name:"Member program",slug:"member-program",purpose:"Onboarding"}],events:[]};
+var ev=L.eligibilityEvidence(st,"Member program",now);
+assert.strictEqual(ev.verdict,"Ready to check \u2014 not yet eligible");
+assert.strictEqual(ev.checks.filter(function(c){return c.status==="pass";}).length,4);
+assert.strictEqual(ev.checks.filter(function(c){return c.status==="unknown";}).length,2);
+var blocked=L.eligibilityEvidence({events:[]},"Member program",now);
+assert.ok(blocked.verdict.indexOf("Blocked")===0);
+var dup=L.eligibilityEvidence(Object.assign({},st,{events:[{type:"checkin",at:now,detail:"Member program"}]}),"Member program",now);
+assert.strictEqual(dup.checks[4].status,"fail");})();
+console.log("v4.0 tests passed");
