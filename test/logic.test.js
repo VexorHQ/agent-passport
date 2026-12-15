@@ -363,3 +363,30 @@ assert.ok(blocked.verdict.indexOf("Blocked")===0);
 var dup=L.eligibilityEvidence(Object.assign({},st,{events:[{type:"checkin",at:now,detail:"Member program"}]}),"Member program",now);
 assert.strictEqual(dup.checks[4].status,"fail");})();
 console.log("v4.0 tests passed");
+
+// v4.1 function rebuild: rules engine, evidence, agent action API, decision receipts
+(function(){
+  const now=Date.now();
+  const rule=L.makeRule({label:"Onboarding complete",field:"onboarding_status",operator:"equals",expected:"completed",required:true});
+  const score=L.makeRule({label:"Tasks",field:"tasks",operator:"gte",expected:"3",required:true});
+  const program={name:"Member Program",slug:"member-program",rules:[rule,score]};
+  assert.strictEqual(L.evaluateEligibility(program,{}).verdict,"unknown","missing evidence unknown");
+  assert.strictEqual(L.evaluateEligibility(program,{[rule.id]:{value:"pending",source:"self_report",at:now},[score.id]:{value:"5",source:"url",at:now}}).verdict,"blocked","required fail blocked");
+  const evidence={[rule.id]:{value:"Completed",source:"self_report",at:now},[score.id]:{value:"3",source:"file",at:now}};
+  assert.strictEqual(L.evaluateEligibility(program,evidence).verdict,"ready","evidence passes locally");
+  const state={passport:{id:"passport:local:0123456789abcdef"},grant:L.makeGrant({agent:"A",actions:["eligibility-check"],days:30},now),programs:[program],evidence:{"member-program":evidence},decisions:[],events:[]};
+  const ok=L.agentAction(state,"eligibility-check","Member Program",now);
+  assert.strictEqual(ok.allowed,true,"agent action allowed when ready");
+  assert.strictEqual(L.verifyDecisionReceipt(ok.receipt).valid,true,"decision receipt hash valid");
+  assert.strictEqual(L.verifyDecisionReceipt({...ok.receipt,allowed:false}).valid,false,"tampered decision rejected");
+  state.decisions.push(ok.receipt);
+  const denied=L.agentAction(state,"transfer-assets","Member Program",now);
+  assert.strictEqual(denied.allowed,false,"transfer denied by agent API");
+  assert.strictEqual(denied.receipt.prevHash,ok.receipt.hash,"decision hash chain");
+  state.decisions.push(denied.receipt);
+  assert.deepStrictEqual([L.eligibilityFunnel(state).ready,L.eligibilityFunnel(state).denied],[1,1],"eligibility funnel honest");
+  const clean=L.sanitizeImport({passport:null,programs:[program],evidence:state.evidence,decisions:state.decisions});
+  assert.strictEqual(clean.programs[0].rules.length,2,"sanitize rules");
+  assert.strictEqual(clean.decisions.length,2,"sanitize valid decisions");
+  console.log("v4.1 function tests passed");
+})();

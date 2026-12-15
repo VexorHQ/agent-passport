@@ -445,3 +445,5 @@ body.authed .activation .btn.primary.slim{min-width:200px;min-height:40px;paddin
 @media(min-width:761px){body.authed .apath li{padding:6px 8px 6px 0}}
 body.authed .status-panel,body.authed .stats{min-width:0}
 @media(max-width:760px){body.authed .stats-line{max-width:100%}}
+.evidence-row{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:end;margin:10px 0}
+@media(max-width:640px){.evidence-row{grid-template-columns:1fr}}

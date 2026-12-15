@@ -13,7 +13,7 @@ function load() {
     var raw = JSON.parse(localStorage.getItem(KEY) || "null");
     if (raw) { var s = L.sanitizeImport(raw); if (s) return s; }
   } catch (e) {}
-  return { passport: null, grant: null, events: [], claimRefs: [], account:null, mandates:[], programs:[] };
+  return { passport: null, grant: null, events: [], claimRefs: [], account:null, mandates:[], programs:[], evidence:{}, decisions:[] };
 }
 var saveFailed = false;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; } catch (e) { saveFailed = true; } }
@@ -103,6 +103,13 @@ $("checkinBtn").addEventListener("click", function () {
   if (!L.grantActive(state.grant)) { $("checkinOut").innerHTML = "<p class='warn'>The agent mandate is inactive, revoked, or expired. Activate it in the Mandate view.</p>"; showView("mandate"); return; }
   if (!L.grantAllows(state.grant, "eligibility-check") && !L.grantAllows(state.grant, "task-verify")) { $("checkinOut").innerHTML = "<p class='warn'>This mandate covers reminders/profile only, not eligibility checks or task verification. Update it in the Mandate view.</p>"; showView("mandate"); return; }
   var campaign = $("campaign").value.trim().slice(0, 60) || "Campaign check-in";
+  collectEvidence();
+  var gateProgram=(state.programs||[]).filter(function(pr){return pr.name===campaign||pr.slug===L.programSlug(campaign);})[0];
+  if(gateProgram&&(gateProgram.rules||[]).length){
+    var gate=L.agentAction(state,"eligibility-check",campaign);
+    state.decisions=state.decisions||[]; state.decisions.push(gate.receipt); save();
+    if(!gate.allowed){ render(); $("checkinOut").innerHTML="<p class='warn'><b>Check-in blocked by eligibility rules.</b> "+esc(gate.reason)+" Fix the evidence below; Unknown is never treated as Pass.</p>"; return; }
+  }
   if (L.duplicateCheckin(state.events, campaign)) { $("checkinOut").innerHTML = "<p class='warn'>Already checked in to this program within 24 hours. Return tomorrow or use another program — traction must be real repeat use, not spam.</p>"; return; }
   ev("checkin", campaign);
   $("outcomeOut").innerHTML = "<p class='sub'><b>How did that go?</b> One tap helps the organizer see where programs succeed or stall. Aggregate only.</p><div class='row wrap'><button type='button' class='btn secondary slim' data-act='outcome' data-outcome='smooth' data-campaign='"+esc(campaign)+"'>Smooth</button><button type='button' class='btn secondary slim' data-act='outcome' data-outcome='friction' data-campaign='"+esc(campaign)+"'>Some friction</button><button type='button' class='btn ghost slim' data-act='outcome' data-outcome='blocked' data-campaign='"+esc(campaign)+"'>Blocked</button></div>";
@@ -216,7 +223,7 @@ $("exportCsv").addEventListener("click", function () {
 $("wipeBtn").addEventListener("click", function () {
   if (!confirm("Delete the passport, mandate, and activity from this device?")) return;
   localStorage.removeItem(KEY);
-  state = { passport: null, grant: null, events: [], claimRefs: [], account:null, mandates:[], programs:[] };
+  state = { passport: null, grant: null, events: [], claimRefs: [], account:null, mandates:[], programs:[], evidence:{}, decisions:[] };
   formFilled = false;
   ["displayName", "wallet", "region", "campaign"].forEach(function (id) { $(id).value = ""; });
   $("consent").checked = false;
@@ -283,6 +290,7 @@ $("verifyFile").addEventListener("change", function () {
   f.text().then(function(txt){
     var v; try{ v=L.verifyReceipt(JSON.parse(txt)); }catch(e){ v={valid:false,reason:"File is not valid JSON."}; }
     if(!v.valid){$("verifyOut").innerHTML="<p class='warn'><b>Not verified.</b> "+esc(v.reason)+"</p>";return;}
+    if(v.kind==="decision"){$("verifyOut").innerHTML="<div class='card'><span class='tag'>DECISION RECEIPT · HASH VALID</span><p><b>"+esc(v.receipt.action)+"</b> · "+(v.receipt.allowed?"Allowed":"Denied")+" · "+esc(v.receipt.program||"")+"</p><p class='sub'>"+esc(v.receipt.reason)+"</p><p class='sub'>"+esc(v.warning)+"</p></div>";return;}
     if(v.kind==="traction"){$("verifyOut").innerHTML="<div class='card'><span class='tag'>TRACTION RECEIPT · SELF-REPORTED</span><p>"+esc(v.summary)+"</p><p class='sub'>"+esc(v.warning)+"</p></div>";return;}
     $("verifyOut").innerHTML="<div class='card'><span class='tag'>PERMISSION RECEIPT · "+esc(String(v.status).toUpperCase())+"</span><p><b>"+esc(v.agent)+"</b> · "+v.actions.map(esc).join(", ")+"</p><p class='sub'>Expires "+esc(String(v.expiresAt||"—"))+" · program may see: "+v.maySee.map(esc).join(", ")+" · never shared: "+v.neverShared.map(esc).join(", ")+"</p><p class='sub'>"+esc(v.warning)+"</p></div>";
   });
@@ -290,9 +298,12 @@ $("verifyFile").addEventListener("change", function () {
 });
 $("launchKitBtn").addEventListener("click", function () { var d = eventData(); if (d) download("agent-passport-launch-kit.md", L.launchKit(d.name, d.link, lang), "text/markdown"); });
 $("policyBtn").addEventListener("click", function () {
-  var r = L.policyBreakdown(state.grant, $("policyAction").value);
+  collectEvidence();
+  var result=L.agentAction(state,$("policyAction").value,($("campaign")&&$("campaign").value.trim())||"Policy simulator");
+  state.decisions=state.decisions||[]; state.decisions.push(result.receipt);
   state.policyTestedAt=Date.now(); save(); render();
-  $("policyOut").innerHTML = "<p class='" + (r.allowed ? "ok" : "warn") + "'><b>" + (r.allowed ? "Allowed." : "Blocked.") + "</b> " + esc(r.reason) + "</p><ul class='checks'>" + r.checks.map(function(c){return "<li class='"+(c.pass?"pass":"fail")+"'><span>"+(c.pass?"Pass":"Fail")+"</span><b>"+esc(c.label)+"</b> — "+esc(c.detail)+"</li>";}).join("") + "</ul><p class='sub'>" + esc(r.note) + "</p>";
+  var r=result.policy;
+  $("policyOut").innerHTML = "<p class='" + (result.allowed ? "ok" : "warn") + "'><b>" + (result.allowed ? "Allowed." : "Blocked.") + "</b> " + esc(result.reason) + "</p><ul class='checks'>" + r.checks.map(function(c){return "<li class='"+(c.pass?"pass":"fail")+"'><span>"+(c.pass?"Pass":"Fail")+"</span><b>"+esc(c.label)+"</b> — "+esc(c.detail)+"</li>";}).join("") + "</ul><p class='sub'>Decision receipt <code>"+esc(result.receipt.id)+"</code> · hash <code>"+esc(result.receipt.hash)+"</code> · local tamper-evident record, not a signature. "+esc(r.note)+"</p>";
 });
 $("receiptBtn").addEventListener("click", downloadReceipt);
 $("receiptFile").addEventListener("change", function () {
@@ -385,12 +396,74 @@ function renderPermSummary(){
 ["agentName","expiryDays"].forEach(function(id){$(id).addEventListener("input",renderPermSummary);$(id).addEventListener("change",renderPermSummary);});
 document.querySelectorAll(".act").forEach(function(c){c.addEventListener("change",renderPermSummary);});
 $("outcomeCardBtn").addEventListener("click",function(){copyText(L.outcomeCardText(state,cleanUrl(true)),"Outcome card");$("verifyOut").innerHTML="<p class='ok'>Shareable outcome card copied — counts and boundaries only, no identity, no secrets.</p>";});
+
+function currentProgram(){
+  var name=($("campaign")&&$("campaign").value.trim())||($("eventName")&&$("eventName").value.trim())||"";
+  return (state.programs||[]).filter(function(pr){return pr.name===name||pr.slug===L.programSlug(name);})[0]||null;
+}
+function collectEvidence(){
+  var pr=currentProgram(); if(!pr||!(pr.rules||[]).length)return;
+  state.evidence=state.evidence||{}; var bag=state.evidence[pr.slug]||{};
+  document.querySelectorAll("[data-evidence]").forEach(function(inp){
+    var id=inp.getAttribute("data-evidence"), src=document.querySelector("[data-evidence-source='"+id+"']");
+    var value=inp.value.trim().slice(0,300);
+    if(value)bag[id]={value:value,source:src?src.value:"self_report",at:(bag[id]&&bag[id].value===value)?bag[id].at:Date.now()};
+    else delete bag[id];
+  });
+  state.evidence[pr.slug]=bag; save();
+}
+function renderEvidence(){
+  var el=$("evidenceOut"); if(!el)return;
+  var pr=currentProgram();
+  if(!pr||!(pr.rules||[]).length){el.innerHTML="<p class='sub'><b>Evidence:</b> no organizer criteria defined for this program yet. Add criteria in Organizer mode; until then eligibility stays Unknown.</p>";return;}
+  var bag=(state.evidence||{})[pr.slug]||{};
+  var evaluation=L.evaluateEligibility(pr,bag);
+  el.innerHTML="<p class='status-label'>Participant evidence · "+esc(pr.name)+"</p>"+
+    pr.rules.map(function(r){var e=bag[r.id]||{};var check=evaluation.checks.filter(function(c){return c.ruleId===r.id;})[0];
+      return "<div class='evidence-row'><label><span>"+esc(r.label)+(r.required?" · required":" · optional")+" ("+esc(r.operator)+(r.expected?" "+esc(r.expected):"")+") · "+esc(check.status)+"</span>"+
+      "<input data-evidence='"+esc(r.id)+"' maxlength='300' value='"+esc(e.value||"")+"' placeholder='Evidence value or public URL'></label>"+
+      "<label><span>Source</span><select data-evidence-source='"+esc(r.id)+"'>"+
+      ["self_report","url","file"].map(function(src){return "<option value='"+src+"'"+(e.source===src?" selected":"")+">"+src.replace("_","-")+"</option>";}).join("")+
+      "</select></label></div>";}).join("")+
+    "<p class='"+(evaluation.verdict==="ready"?"ok":"warn")+"'><b>"+esc(evaluation.headline)+".</b> "+esc(evaluation.note)+"</p>";
+}
+$("evaluateBtn").addEventListener("click",function(){
+  collectEvidence(); var pr=currentProgram();
+  if(!pr){$("evidenceOut").innerHTML="<p class='warn'>Create/select an organizer program with criteria first.</p>";return;}
+  var result=L.agentAction(state,"eligibility-check",pr.name);
+  state.decisions=state.decisions||[]; state.decisions.push(result.receipt); save(); render();
+  $("checkinOut").innerHTML="<p class='"+(result.allowed?"ok":"warn")+"'><b>"+(result.allowed?"Ready to check in.":"Not ready.")+"</b> "+esc(result.reason)+" Decision receipt <code>"+esc(result.receipt.hash)+"</code>.</p>";
+});
+$("decisionReceiptBtn").addEventListener("click",function(){
+  var latest=(state.decisions||[])[(state.decisions||[]).length-1];
+  if(!latest){$("checkinOut").innerHTML="<p class='warn'>Evaluate evidence or test policy first to create a decision receipt.</p>";return;}
+  download("agent-passport-decision-receipt.json",JSON.stringify(latest,null,2),"application/json");
+});
+$("ruleBtn").addEventListener("click",function(){
+  var name=$("eventName").value.trim().slice(0,60)||$("campaign").value.trim().slice(0,60);
+  if(!name){$("rulesOut").innerHTML="<p class='warn'>Enter a program name first.</p>";return;}
+  var rule=L.makeRule({label:$("ruleLabel").value,field:$("ruleField").value,operator:$("ruleOperator").value,expected:$("ruleExpected").value,required:$("ruleRequired").checked});
+  if(!rule){$("rulesOut").innerHTML="<p class='warn'>Enter an evidence field, e.g. onboarding_status.</p>";return;}
+  state.programs=state.programs||[];
+  var pr=state.programs.filter(function(x){return x.slug===L.programSlug(name);})[0];
+  if(!pr){pr={name:name,slug:L.programSlug(name),purpose:$("programPurpose").value.trim().slice(0,160),channel:$("eventSrc").value,days:Number($("expiryDays").value)||30,scopes:["eligibility-check"],rules:[],createdAt:Date.now()};state.programs.push(pr);}
+  pr.rules=L.sanitizeRules((pr.rules||[]).concat([rule]));
+  $("campaign").value=pr.name; save(); render();
+  $("rulesOut").innerHTML="<p class='ok'>Criterion added to <b>"+esc(pr.name)+"</b>: "+esc(rule.label)+" ("+esc(rule.field)+" "+esc(rule.operator)+" "+esc(rule.expected||"")+")"+(rule.required?" · required":" · optional")+". Participants now submit evidence in Check-in.</p>";
+});
+window.AgentPassportAgent={attempt:function(action,programName){collectEvidence();var result=L.agentAction(state,action,programName||($("campaign")&&$("campaign").value));state.decisions=state.decisions||[];state.decisions.push(result.receipt);save();render();return result;}};
 function renderEligibility(){
   var el=$("eligibilityOut"); if(!el)return;
   var ev=L.eligibilityEvidence(state,$("campaign")?$("campaign").value:"");
   el.innerHTML="<p class='status-label'>Eligibility evidence · accuracy check</p><p class='elig-verdict'><b>"+esc(ev.verdict)+"</b></p><ul class='checks elig-checks'>"+
     ev.checks.map(function(c){return "<li class='"+c.status+"'><span>"+c.status+"</span><div><b>"+esc(c.label)+"</b> — "+esc(c.evidence)+"</div></li>";}).join("")+
     "</ul><p class='sub'>"+esc(ev.note)+"</p>";
+  renderEvidence(); renderRules();
+}
+function renderRules(){
+  var el=$("rulesOut"); if(!el)return; var pr=currentProgram();
+  if(!pr||!(pr.rules||[]).length){if(!el.innerHTML)el.innerHTML="<p class='sub'>No criteria yet for the selected program.</p>";return;}
+  el.innerHTML="<p class='status-label'>Criteria · "+esc(pr.name)+"</p><ul class='checks'>"+pr.rules.map(function(r){return "<li class='unknown'><span>"+(r.required?"Required":"Optional")+"</span><div><b>"+esc(r.label)+"</b> — "+esc(r.field)+" "+esc(r.operator)+" "+esc(r.expected||"")+"</div></li>";}).join("")+"</ul>";
 }
 $("campaign").addEventListener("input",renderEligibility);
 function render() {
@@ -400,6 +473,8 @@ function render() {
   var ms=state.mandates||[]; $("mandatesOut").innerHTML=ms.length?"<h3>Your mandates ("+ms.length+")</h3>"+ms.slice().reverse().map(function(m){return "<div class='card'><span class='tag "+(L.mandateStatus(m)==="active"?"on":"off")+"'>"+L.mandateStatus(m).toUpperCase()+"</span><p><b>"+esc(m.agent)+"</b> · "+m.scopes.map(esc).join(", ")+"</p><p class='sub'>Disclosure: "+(m.disclosure.join(", ")||"passport id only")+" · expires "+new Date(m.expiresAt).toLocaleDateString("en-GB")+"</p></div>";}).join(""):"";
   var om=L.organizerMetrics(state.programs,state.events,[],ms); var oc=L.outcomeSummary(state.events);
   $("dashboardOut").innerHTML="<div class='card'><span class='tag'>PRIVATE ORGANIZER DASHBOARD · "+esc(om.label.toUpperCase())+"</span><p>"+om.programs+" programs · "+om.uniquePassports+" unique passports · "+om.activeMandates+" active mandates · "+om.checkins+" check-ins · "+om.repeatCheckins+" repeat check-ins</p><p class='sub'>Self-reported/local only. Terminal 3-verified: 0 until activation. Headline metric = active mandates + repeat check-ins, never raw signups.</p>"+(oc.total?"<p class='sub'>Participant outcomes (aggregate): "+oc.smooth+" smooth ("+oc.smoothPct+"%) · "+oc.friction+" friction ("+oc.frictionPct+"%) · "+oc.blocked+" blocked ("+oc.blockedPct+"%)</p>":"")+(state.programs||[]).map(function(pr){return "<p><b>"+esc(pr.name)+"</b> · /"+esc(pr.slug)+(pr.purpose?" · "+esc(pr.purpose):"")+"</p><div class='row wrap'><button type='button' class='btn secondary slim' data-act='use-program' data-slug='"+esc(pr.slug)+"'>Use program</button><button type='button' class='btn ghost slim' data-act='clone-program' data-slug='"+esc(pr.slug)+"'>Clone as template</button></div>";}).join("")+"</div>";
+  var ef=L.eligibilityFunnel(state);
+  $("dashboardOut").innerHTML+="<div class='card'><span class='tag'>ELIGIBILITY FUNNEL · LOCAL</span><p>"+ef.evaluations+" evaluations · "+ef.ready+" ready · "+ef.blocked+" blocked · "+ef.unknown+" unknown · "+ef.denied+" denied actions · "+ef.checkins+" check-ins</p><p class='sub'>"+esc(ef.note)+" Unknown/incomplete is never merged into verified traction.</p></div>";
   var ns = L.nextStep(state); var ast = L.activationStatus(state);
   $("nextStrip").innerHTML = ns === 1 ? "<b>Next step:</b> create an account or sign in, then create your passport on its own page." :
     "<b>"+esc(ast.headline)+".</b> "+esc(ast.detail)+(ast.next?"":" Invite others with code "+L.refCode(state.passport.id)+".")+" <span class='local-chip'>Local mode</span>";
