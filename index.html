@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Passport — delegated authorization for AI agents</title>
 <meta name="description" content="A reusable passport and mandate layer for AI agents: scoped permission, selective disclosure, expiry, revocation, and auditable usage evidence — without handing over private data.">
-<link rel="stylesheet" href="style.css?v=3.5.0">
+<link rel="stylesheet" href="style.css?v=3.6.0">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#315c52">
@@ -26,7 +26,7 @@
     <button type="button" data-view="account" class="auth-only hidden">Account</button>
     <a href="#model" class="auth-only hidden">Model</a>
   </nav>
-  <div class="top-actions"><span class="badge" id="t3Status">v3.5.0 · Local mode until T3 activation</span></div>
+  <div class="top-actions"><span class="badge" id="t3Status">v3.6.0 · Local mode until T3 activation</span></div>
 </header>
 <main class="shell">
   <section class="intro">
@@ -119,7 +119,7 @@
     </div>
     <p class="sub template-outcome" id="templateOutcome" aria-live="polite">Pick a task template, then customize. Narrower is safer.</p>
     <label><span>Agent name</span><input id="agentName" maxlength="40" value="Program Checker"></label>
-    <fieldset class="actions-field"><legend>Allowed actions</legend>
+    <fieldset class="actions-field"><legend>Allowed actions · <span id="actionCount">2 selected</span></legend><p class="actions-hint">Review every action below before activating. Scroll to see all four.</p>
       <label class="check"><input type="checkbox" class="act" value="eligibility-check" checked> <span>Check program eligibility</span></label>
       <label class="check"><input type="checkbox" class="act" value="task-verify" checked> <span>Verify completed tasks</span></label>
       <label class="check"><input type="checkbox" class="act" value="claim-reminder"> <span>Send claim and deadline reminders</span></label>
@@ -211,8 +211,8 @@
   </section>
 
 </main>
-<footer>v3.5.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
-<script src="logic.js?v=3.5.0"></script>
-<script src="app.js?v=3.5.0"></script>
+<footer>v3.6.0 · Agent Passport by Vexor · Terminal 3 Build+Scale · Local data stays on your device</footer>
+<script src="logic.js?v=3.6.0"></script>
+<script src="app.js?v=3.6.0"></script>
 </body>
 </html>

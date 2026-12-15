@@ -372,7 +372,7 @@ function renderPermSummary(){
   var actions=Array.prototype.map.call(document.querySelectorAll(".act:checked"),function(c){return c.value;});
   var s=L.permissionSummary({who:state.account?state.account.name:"You",agent:$("agentName").value,actions:actions,days:Number($("expiryDays").value)});
   var rd=L.mandateReadiness({agent:$("agentName").value,actions:actions,days:Number($("expiryDays").value)});
-  var pct=Math.round(rd.done/rd.total*100);
+  var pct=Math.round(rd.done/rd.total*100); var ac=$("actionCount"); if(ac)ac.textContent=actions.length+" selected";
   var top=$("readinessTop"); if(top)top.innerHTML="<div class='readiness compact'><div class='readiness-head'><p class='status-label'>Mandate readiness · "+pct+"%</p><p class='readiness-next'>"+esc(rd.next)+" ("+rd.done+" of "+rd.total+")</p></div><div class='readiness-bar' role='progressbar' aria-valuemin='0' aria-valuemax='100' aria-valuenow='"+pct+"' aria-label='Mandate readiness'><i style='width:"+pct+"%'></i></div></div>";
   el.innerHTML="<div class='readiness hidden-readiness'><div class='readiness-head'><p class='status-label'>Mandate readiness · "+pct+"%</p><p class='readiness-next'>"+esc(rd.next)+" ("+rd.done+" of "+rd.total+")</p></div><div class='readiness-bar' role='progressbar' aria-valuemin='0' aria-valuemax='100' aria-valuenow='"+pct+"' aria-label='Mandate readiness'><i style='width:"+pct+"%'></i></div></div><p class='status-label'>What you are authorizing</p><dl class='perm-grid'>"
     +"<div><dt>Who delegates</dt><dd>"+esc(s.who)+"</dd></div>"

@@ -362,3 +362,25 @@ fieldset>.check:first-of-type{clear:both}
   .readiness.compact{padding:10px 12px}
 }
 .actions-field legend{grid-column:1/-1;float:none;margin:0 0 2px -6px}
+
+/* v3.6 visual audit: nav fits, compact readiness, even chips, actions scroll cue */
+.topnav{min-width:0}
+.topnav button,.topnav a{min-width:0;white-space:nowrap}
+main.shell{padding-top:18px}
+.readiness.compact{display:flex;align-items:center;gap:14px;padding:9px 12px}
+.readiness.compact .readiness-head{flex:none;margin:0;flex-wrap:nowrap}
+.readiness.compact .status-label{margin:0}
+.readiness.compact .readiness-bar{flex:1;min-width:70px}
+.chips{grid-auto-rows:1fr;align-items:stretch}
+.chip{height:100%}
+.actions-hint{grid-column:1/-1;margin:2px 0 4px;font-size:12.5px;color:var(--muted)}
+.actions-field{position:relative}
+@media(max-width:760px){
+  .top{padding-left:10px;padding-right:10px}
+  .topnav button,.topnav a{flex:1 1 0;font-size:12px;padding:11px 1px 9px;letter-spacing:-.01em}
+  main.shell{padding-top:12px}
+  .readiness.compact{gap:10px;padding:8px 10px}
+  .readiness.compact .readiness-head{flex-direction:column;align-items:flex-start;gap:1px}
+  .readiness.compact .readiness-next{font-size:12.5px}
+  .chips .chip{min-height:52px}
+}
