@@ -105,9 +105,11 @@ that it possesses someone's data.
 
 ## Terminal 3 path and honesty boundary
 
-The public build currently runs in **local mode** pending developer API key
-activation. IDs are not claimed to be `did:t3n` identities, and local counters
-are not presented as network proof.
+The production build is connected to Terminal 3 (tenant
+`did:t3n:30fb7e6093a5f2b4ceada0725737a1346295d283`, verified at
+`/api/t3-status`). Device passport IDs remain honestly labelled
+`passport:local:…` and are not claimed to be personal `did:t3n` identities;
+local counters are not presented as network proof.
 
 After activation, the server adapter (`server/t3-adapter.mjs`, key only in
 server env `T3N_API_KEY`) connects tenant identity and delegated,

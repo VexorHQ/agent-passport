@@ -15,9 +15,10 @@ passwords, and government ID are never collected.
 
 Designed on the Terminal 3 Developer Platform: did:t3n tenant identity,
 tenant KV, Rust/WASM TEE contracts, delegated host-scoped agent permission and
-PII placeholders inside the enclave. Current public build runs in honest local
-mode (IDs labelled passport:local) pending developer API key activation;
-server adapter is included and the key is server-env only.
+PII placeholders inside the enclave. Production is connected to Terminal 3
+(tenant did:t3n:30fb7e6093a5f2b4ceada0725737a1346295d283, /api/t3-status
+connected:true); device IDs stay honestly labelled passport:local and the
+key is server-env only.
 
 **Traction evidence to attach at submit:** dashboard funnel export
 (visits/passports/grants/check-ins/returns), T3 credits consumed across unique
@@ -26,5 +27,5 @@ DIDs, user feedback quotes with consent, demo video, X post tagging
 No reward is promised to users; no test identities are counted as traction.
 
 **Links:** repo https://github.com/VexorHQ/agent-passport · live demo
-https://vexorhq.github.io/agent-passport/ · video (record after T3 activation so the demo shows a real DID).
+https://agent-passport-pied.vercel.app · video (record showing the connected DID status).
 **Deadline:** 24 Dec 2026 22:59 WIB. **Submit only with Junes ACC.**

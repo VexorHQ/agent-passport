@@ -8,6 +8,22 @@ var demoMode = L.parseDemo(location.search);
 var incomingCampaign = L.parseCampaign(location.search);
 var incomingSrc = L.parseSrc(location.search);
 var formFilled = false;
+var t3 = { connected: false, did: "" };
+function t3Short() { return t3.did ? t3.did.slice(0, 12) + "…" + t3.did.slice(-6) : ""; }
+function t3Label() { return t3.connected ? "Terminal 3 connected · " + t3Short() : "Local mode"; }
+function refreshT3Status() {
+  var badge = $("t3Status"); if (!badge) return;
+  fetch("api/t3-status", { headers: { accept: "application/json" } })
+    .then(function (r) { if (!r.ok) throw new Error("status"); return r.json(); })
+    .then(function (d) {
+      if (d && d.connected === true && /^did:t3n:[0-9a-f]{40}$/.test(String(d.did || ""))) {
+        t3 = { connected: true, did: d.did };
+        badge.textContent = "v4.3.0 · " + t3Label();
+      } else { badge.textContent = "v4.3.0 · Local mode"; }
+      render();
+    })
+    .catch(function () { badge.textContent = "v4.3.0 · Local mode"; });
+}
 function load() {
   try {
     var raw = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -172,7 +188,7 @@ function downloadCard() {
   x.font = "700 40px system-ui"; x.fillText(state.passport.displayName || "Passport holder", 64, 300);
   x.font = "500 32px monospace"; x.fillText(state.passport.id, 64, 370);
   x.font = "600 30px system-ui"; x.fillText("Invite code: " + L.refCode(state.passport.id), 64, 450);
-  x.font = "500 26px system-ui"; x.fillText("Local mode — did:t3n after Terminal 3 activation. No reward promised.", 64, 540);
+  x.font = "500 26px system-ui"; x.fillText((t3.connected ? "Terminal 3 tenant connected · " + t3Short() + ". No reward promised." : "Local mode — did:t3n after Terminal 3 activation. No reward promised."), 64, 540);
   c.toBlob(function (b) {
     var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "agent-passport-card.png"; a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
@@ -244,7 +260,7 @@ function downloadEventCard(name, link) {
   x.font = "600 30px system-ui";
   x.fillText(lang === "en" ? "Limited agent permission · revocable · no private data" : "Scoped agent mandate · revocable · no private data", 64, 420);
   x.font = "500 25px monospace"; x.fillText(link.replace(/^https?:\/\//, "").slice(0, 62), 64, 485);
-  x.font = "500 25px system-ui"; x.fillText(lang === "en" ? "No reward promised. Local mode until Terminal 3 activation." : "No reward promised. Local mode until Terminal 3 activation.", 64, 545);
+  x.font = "500 25px system-ui"; x.fillText(lang === "en" ? "No reward promised. " + (t3.connected ? "Terminal 3 connected." : "Local mode.") : "No reward promised. " + (t3.connected ? "Terminal 3 connected." : "Local mode."), 64, 545);
   c.toBlob(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "agent-passport-event.png"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 500); });
 }
 document.querySelectorAll("[data-shareto]").forEach(function (b) {
@@ -386,12 +402,12 @@ function render() {
   var f = L.funnel2(state.events);
   var ms=state.mandates||[]; $("mandatesOut").innerHTML=ms.length?"<h3>Your mandates ("+ms.length+")</h3>"+ms.slice().reverse().map(function(m){return "<div class='card'><span class='tag "+(L.mandateStatus(m)==="active"?"on":"off")+"'>"+L.mandateStatus(m).toUpperCase()+"</span><p><b>"+esc(m.agent)+"</b> · "+m.scopes.map(esc).join(", ")+"</p><p class='sub'>Disclosure: "+(m.disclosure.join(", ")||"passport id only")+" · expires "+new Date(m.expiresAt).toLocaleDateString("en-GB")+"</p></div>";}).join(""):"";
   var om=L.organizerMetrics(state.programs,state.events,[],ms); var oc=L.outcomeSummary(state.events);
-  $("dashboardOut").innerHTML="<div class='card'><span class='tag'>PRIVATE ORGANIZER DASHBOARD · "+esc(om.label.toUpperCase())+"</span><p>"+om.programs+" programs · "+om.uniquePassports+" unique passports · "+om.activeMandates+" active mandates · "+om.checkins+" check-ins · "+om.repeatCheckins+" repeat check-ins</p><p class='sub'>Self-reported/local only. Terminal 3-verified: 0 until activation. Headline metric = active mandates + repeat check-ins, never raw signups.</p>"+(oc.total?"<p class='sub'>Participant outcomes (aggregate): "+oc.smooth+" smooth ("+oc.smoothPct+"%) · "+oc.friction+" friction ("+oc.frictionPct+"%) · "+oc.blocked+" blocked ("+oc.blockedPct+"%)</p>":"")+(state.programs||[]).map(function(pr){return "<p><b>"+esc(pr.name)+"</b> · /"+esc(pr.slug)+(pr.purpose?" · "+esc(pr.purpose):"")+"</p><div class='row wrap'><button type='button' class='btn secondary slim' data-act='use-program' data-slug='"+esc(pr.slug)+"'>Use program</button><button type='button' class='btn ghost slim' data-act='clone-program' data-slug='"+esc(pr.slug)+"'>Clone as template</button></div>";}).join("")+"</div>";
+  $("dashboardOut").innerHTML="<div class='card'><span class='tag'>PRIVATE ORGANIZER DASHBOARD · "+esc(om.label.toUpperCase())+"</span><p>"+om.programs+" programs · "+om.uniquePassports+" unique passports · "+om.activeMandates+" active mandates · "+om.checkins+" check-ins · "+om.repeatCheckins+" repeat check-ins</p><p class='sub'>Self-reported/local only. " + (t3.connected ? "Terminal 3 tenant connected (" + esc(t3Short()) + "); per-user DID counts still come from the Terminal 3 dashboard." : "Terminal 3-verified: 0 until activation.") + " Headline metric = active mandates + repeat check-ins, never raw signups.</p>"+(oc.total?"<p class='sub'>Participant outcomes (aggregate): "+oc.smooth+" smooth ("+oc.smoothPct+"%) · "+oc.friction+" friction ("+oc.frictionPct+"%) · "+oc.blocked+" blocked ("+oc.blockedPct+"%)</p>":"")+(state.programs||[]).map(function(pr){return "<p><b>"+esc(pr.name)+"</b> · /"+esc(pr.slug)+(pr.purpose?" · "+esc(pr.purpose):"")+"</p><div class='row wrap'><button type='button' class='btn secondary slim' data-act='use-program' data-slug='"+esc(pr.slug)+"'>Use program</button><button type='button' class='btn ghost slim' data-act='clone-program' data-slug='"+esc(pr.slug)+"'>Clone as template</button></div>";}).join("")+"</div>";
   var ef=L.eligibilityFunnel(state);
   $("dashboardOut").innerHTML+="<div class='card'><span class='tag'>ELIGIBILITY FUNNEL · LOCAL</span><p>"+ef.evaluations+" evaluations · "+ef.ready+" ready · "+ef.blocked+" blocked · "+ef.unknown+" unknown · "+ef.denied+" denied actions · "+ef.checkins+" check-ins</p><p class='sub'>"+esc(ef.note)+" Unknown/incomplete is never merged into verified traction.</p></div>";
   var ns = L.nextStep(state); var ast = L.activationStatus(state);
   $("nextStrip").innerHTML = ns === 1 ? "<b>Next step:</b> create your passport — no account needed." :
-    "<b>"+esc(ast.headline)+".</b> "+esc(ast.detail)+(ast.next?"":" Invite others with code "+L.refCode(state.passport.id)+".")+" <span class='local-chip'>Local mode</span>";
+    "<b>"+esc(ast.headline)+".</b> "+esc(ast.detail)+(ast.next?"":" Invite others with code "+L.refCode(state.passport.id)+".")+" <span class='local-chip'>" + esc(t3Label()) + "</span>";
   if (demoMode) { $("demoBanner").classList.remove("hidden"); $("demoBanner").textContent = "Demo mode: synthetic sample data, not a real user. Create your own passport to begin — no reward is promised."; }
   var ex = L.expiryInfo(state.grant);
   if (ex.level === "expiring") $("nextStrip").innerHTML = "<b>Mandate expires soon:</b> " + esc(state.grant.agent) + " has " + ex.days + " days left. Renew, revoke, or download a calendar reminder in the Mandate view.";
@@ -426,7 +442,7 @@ function render() {
   if (state.passport) {
     $("passportOut").innerHTML = "<div class='card'><span class='tag'>LOCAL PASSPORT</span><code>" + esc(state.passport.id) + "</code>" +
       (state.passport.displayName ? "<p>" + esc(state.passport.displayName) + "</p>" : "") +
-      "<p class='sub'>The official did:t3n is issued after Terminal 3 activation. This local ID is not claimed as a DID. Invite code: <b>" + L.refCode(state.passport.id) + "</b></p>" +
+      "<p class='sub'>" + (t3.connected ? "Terminal 3 tenant is connected (" + esc(t3Short()) + "). This device ID stays local and is not claimed as your personal DID." : "The official did:t3n is issued after Terminal 3 activation. This local ID is not claimed as a DID.") + " Invite code: <b>" + L.refCode(state.passport.id) + "</b></p>" +
       "<div class='row wrap'><button type='button' class='btn secondary slim' data-act='copy-id'>Copy ID</button>" +
       "<button type='button' class='btn secondary slim' data-act='copy-invite'>Copy invite link</button>" +
       "<button type='button' class='btn primary slim' data-act='share-invite'>Share invite</button>" +
@@ -471,3 +487,4 @@ if (demoMode && !state.passport) { $("displayName").value = "Demo Operator"; $("
 if (incomingCampaign) { $("campaign").value = incomingCampaign; $("eventName").value = incomingCampaign; }
 render();
 showView(state.passport?"mandate":"passport");
+refreshT3Status();
