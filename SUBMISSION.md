@@ -6,7 +6,7 @@ selective disclosure, revocation, and auditable evidence.
 
 **Description (EN):**
 Agent Passport is a mandate layer between people, AI agents, and the programs
-agents serve. A person creates a reusable passport, grants a named agent a
+agents serve. A person creates a reusable passport with no account or login, grants a named agent a
 scoped and expiring mandate, previews selective disclosure, tests policy
 boundaries, revokes permission, and reuses the same passport across programs.
 Organizers collect anonymous traction receipts and aggregate repeat use without
@@ -26,6 +26,5 @@ DIDs, user feedback quotes with consent, demo video, X post tagging
 No reward is promised to users; no test identities are counted as traction.
 
 **Links:** repo https://github.com/VexorHQ/agent-passport · live demo
-https://vexorhq.github.io/agent-passport/ · video (TBD — record after T3
-activation so the demo shows a real DID).
+https://vexorhq.github.io/agent-passport/ · video (record after T3 activation so the demo shows a real DID).
 **Deadline:** 24 Dec 2026 22:59 WIB. **Submit only with Junes ACC.**
