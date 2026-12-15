@@ -121,7 +121,7 @@ document.querySelectorAll("[data-template]").forEach(function (b) {
   });
 });
 document.querySelectorAll("[data-campaign]").forEach(function (b) {
-  b.addEventListener("click", function () { $("campaign").value = b.getAttribute("data-campaign"); $("campaign").focus(); });
+  b.addEventListener("click", function () { $("campaign").value = b.getAttribute("data-campaign"); renderEligibility(); $("campaign").focus(); });
 });
 $("importFile").addEventListener("change", function () {
   var f = this.files && this.files[0]; if (!f) return;
@@ -158,7 +158,7 @@ document.addEventListener("click", function (e) {
   }
   if (act === "use-program") {
     var pr=(state.programs||[]).filter(function(x){return x.slug===a.getAttribute("data-slug");})[0];
-    if(pr){ $("campaign").value=pr.name; $("eventName").value=pr.name; if(pr.channel)$("eventSrc").value=pr.channel; showView("activity"); $("campaign").focus(); }
+    if(pr){ $("campaign").value=pr.name; $("eventName").value=pr.name; if(pr.channel)$("eventSrc").value=pr.channel; showView("activity"); renderEligibility(); $("campaign").focus(); }
   }
   if (act === "clone-program") {
     var clone=L.cloneProgram(state.programs, a.getAttribute("data-slug"));
@@ -385,6 +385,14 @@ function renderPermSummary(){
 ["agentName","expiryDays"].forEach(function(id){$(id).addEventListener("input",renderPermSummary);$(id).addEventListener("change",renderPermSummary);});
 document.querySelectorAll(".act").forEach(function(c){c.addEventListener("change",renderPermSummary);});
 $("outcomeCardBtn").addEventListener("click",function(){copyText(L.outcomeCardText(state,cleanUrl(true)),"Outcome card");$("verifyOut").innerHTML="<p class='ok'>Shareable outcome card copied — counts and boundaries only, no identity, no secrets.</p>";});
+function renderEligibility(){
+  var el=$("eligibilityOut"); if(!el)return;
+  var ev=L.eligibilityEvidence(state,$("campaign")?$("campaign").value:"");
+  el.innerHTML="<p class='status-label'>Eligibility evidence · accuracy check</p><p class='elig-verdict'><b>"+esc(ev.verdict)+"</b></p><ul class='checks elig-checks'>"+
+    ev.checks.map(function(c){return "<li class='"+c.status+"'><span>"+c.status+"</span><div><b>"+esc(c.label)+"</b> — "+esc(c.evidence)+"</div></li>";}).join("")+
+    "</ul><p class='sub'>"+esc(ev.note)+"</p>";
+}
+$("campaign").addEventListener("input",renderEligibility);
 function render() {
   syncAuthUI();
   var f = L.funnel2(state.events);
@@ -409,6 +417,7 @@ function render() {
   var actSummary=$("activitySummary"); if(actSummary)actSummary.textContent="Activity history ("+state.events.length+")";
   var ap=L.activationPath(state);
   $("activationPath").innerHTML="<p class='status-label'>Activation path</p><ol class='apath'>"+ap.steps.map(function(st){return "<li class='"+st.status+"'><span>"+(st.status==="done"?"Done":st.status==="next"?"Now":st.status==="recorded"?"Recorded":"Locked")+"</span>"+esc(st.label)+"</li>";}).join("")+"</ol>"+(ap.next?"<button type='button' class='btn primary slim' aria-label='"+esc(ap.next.label)+"' "+(ap.next.key==="receipt"?"data-act='receipt'":"data-goto='"+ap.next.view+"'")+">"+esc(L.activationCta(ap.next.key))+"</button>":"<p class='ok'>Activation complete. Repeat check-ins are the traction signal now.</p>");
+  renderEligibility();
   var td=L.todaySummary(state);
   $("todayOut").innerHTML="<div class='card'><p>"+esc(L.mandateCountLine(td.activeMandates,td.totalMandates))+(td.soonestExpiry?" · soonest expiry: <b>"+esc(td.soonestExpiry.agent)+"</b> in "+td.soonestExpiry.days+" days":"")+"</p><p class='sub'>"+(td.canCheckin?(td.nextProgram?"Next eligible program: <b>"+esc(td.nextProgram.name)+"</b>.":"Mandate is active — check in below; programs checked in within 24 hours stay blocked against spam."):"No active check-in mandate yet. Activate one in the Mandate view before an agent acts.")+"</p>"+(td.nextProgram&&td.canCheckin?"<div class='row'><button type='button' class='btn primary slim' data-act='use-program' data-slug='"+esc(L.programSlug(td.nextProgram.name))+"'>Check in to "+esc(td.nextProgram.name)+"</button></div>":"")+"<div class='recent-days' aria-label='Check-ins, last 7 days on this device'>"+L.recentDays(state.events).map(function(d){return "<span class='"+(d.checkins?"on":"")+(d.today?" today":"")+"' title='"+d.checkins+" check-in"+(d.checkins===1?"":"s")+"'><i></i>"+d.label+"</span>";}).join("")+"</div><p class='sub recent-note'>Check-ins · last 7 days · this device only.</p></div>";
   var funnelScale = Math.max(5, f.visits, f.passports, f.grants, f.checkins, f.revokes);
